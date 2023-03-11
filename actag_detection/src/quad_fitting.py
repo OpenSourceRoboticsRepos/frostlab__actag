@@ -1,0 +1,290 @@
+import numpy as np
+
+def fit_quadrilaterals_to_contours(contour_list: list[list], 
+                                   img_shape: tuple[int, int], 
+                                   rng: np.random.Generator,
+                                   points_per_line_ratio: float=0.1,
+                                   dist_for_inlier: float=2.5,
+                                   desired_inlier_ratio: float=0.85,
+                                   required_inlier_ratio: float=0.8,
+                                   parallel_threshold: float=0.9) -> list:
+    '''Attempts to fit a quadrilateral to each contour in the list, using a custom RANSAC algorithm.
+    
+    Args:
+        contour_list: list[list] - A list of contours, of the form [layer_num, row1, col1, row2, col2, ...], 
+        img_shape: tuple[int, int] - The shape of the image, in the form (num_rows, num_cols),
+        rng: np.random.Generator - random number generator for RANSAC,
+        points_per_line_ratio: float - The ratio of the number of points within a contour to use for each line fit,
+        dist_for_inlier: float - The distance threshold for a point to be considered an inlier,
+        desired_inlier_ratio: float - The desired ratio of inliers within the total number of points,
+        required_inlier_ratio: float - The required ratio of inliers within the total number of points,
+        parallel_threshold: float - Value used for determining whether or not two lines are parallel, when checking if the quad is a parallelogram
+        
+    Returns:
+        list - A list of the quadrilaterals containing the row and column values for each corner of the quadrilateral,
+    '''
+    
+    # Initialize list to store the quadrilaterals
+    quad_list = []
+    
+    # Calculate the number of iterations for RANSAC
+    # TODO
+    N = 500
+    
+    # Iterate through the number of contours
+    for contour in contour_list:
+        # Set up values for rolls if not random
+        curr_roll_val = 0
+        # Extract the contour points from the list
+        point_rows = contour[1::2]
+        point_cols = contour[2::2]
+        # Convert to numpy array, excluding the last point (which is a duplicate of the first)
+        contour_points = np.array([point_rows[:-1], point_cols[:-1]]).T
+        [num_points, _]  = contour_points.shape
+        # Calculate how many points are used for each line fit, ensuring 
+        # that at least 2 points are used, as that is the minimum needed
+        points_for_line = max(2, int(np.round(points_per_line_ratio * num_points)))
+        # Set up variables to track the best solution from RANSAC
+        num_iterations = 0
+        best_inliers = []
+        best_inlier_count = 0
+        best_quad = []
+        attempt_improvement = False
+        # Run RANSAC, fitting a quadrilateral using a random sample of points
+        while num_iterations <= N:
+            unsorted_lines = []
+            slopes = []
+            temp_points = contour_points.copy()
+            for i in range(4):
+                # Normal case, ranomly select points for the lines
+                if not attempt_improvement or len(best_inliers) == 0:
+                    [solve_for, slope, intercept, temp_points] = get_random_point_and_fit_line(temp_points, points_for_line, rng)
+                # Special case, on the last run of this loop we want to try to refine the lines based on the best inlier sets found
+                else:
+                    solve_for, slope, intercept = least_squares_line_fit(np.array(best_inliers[i]))
+                unsorted_lines.append([solve_for, slope, intercept])
+                # Handle equations of the form row = slope column + intercept (x = m y + b)
+                if solve_for == 'row':
+                    # Set slope to a very large number when the line is vertical
+                    if abs(slope) < 1e-6:
+                        slopes.append(1e6)
+                    # Otherwise just invert the slope
+                    else:
+                        slopes.append(1 / slope)
+                # For column = slope row + intercept (y = m x + b) just append the slope as is
+                else:
+                    slopes.append(slope)
+            # Sort based on slope to identify which lines are used to calculate the intersections
+            sort_idxs = np.argsort(slopes)
+            sorted_lines = []
+            for i in sort_idxs:
+                sorted_lines.append(unsorted_lines[i])
+            
+            # Solve for the intersections, getting the four corners of the quadrilateral
+            intersections = []
+            # The order is such that we should get the four points in either clockwise or counterclockwise order around the quadrilateral
+            intersections.append(get_intersection_of_lines(sorted_lines[0], sorted_lines[2]))
+            intersections.append(get_intersection_of_lines(sorted_lines[0], sorted_lines[3]))
+            intersections.append(get_intersection_of_lines(sorted_lines[1], sorted_lines[3]))
+            intersections.append(get_intersection_of_lines(sorted_lines[1], sorted_lines[2]))
+            intersections_array = np.array(intersections)
+        
+            # Move on to the next iteration if any of the intersection points lie outside of the image bounds
+            if np.any(intersections_array < 0) or np.any(intersections_array >= img_shape):
+                num_iterations += 1
+                continue
+            # Calculate the distance between each point and each of the four sides of the quadrilateral
+            distances = np.zeros((num_points, 4))
+            for i, point in enumerate(contour_points):
+                distances[i, 0] = distance_between_point_and_line_segment(point, intersections[0], intersections[1])
+                distances[i, 1] = distance_between_point_and_line_segment(point, intersections[1], intersections[2])
+                distances[i, 2] = distance_between_point_and_line_segment(point, intersections[2], intersections[3])
+                distances[i, 3] = distance_between_point_and_line_segment(point, intersections[3], intersections[0])
+
+            # Determine which line segment is the closest for each point, and determine the inliers
+            mins = np.min(distances, axis=1)
+            mins_idxs = np.argmin(distances, axis=1)
+            inliers = [[], [], [], []]
+            num_inliers = 0
+            # Determine the number of inliers, and split them up according to which line segment they belong to
+            for i, (min, idx) in enumerate(zip(mins, mins_idxs)):
+                if min <= dist_for_inlier:
+                    inliers[idx].append(contour_points[i,:])
+                    num_inliers += 1
+
+            # Only accept solutions that contain enough points for four unique lines (a valid quadrilateral)
+            for i in inliers:
+                if len(i) < 2:
+                    num_inliers = 0
+
+            # Update tracking of best solution if this is a better solution
+            if num_inliers > best_inlier_count:
+                best_inlier_count = num_inliers
+                best_quad = intersections_array.copy()
+                best_inliers = inliers.copy()
+                # Continue attempting to improve the quadrilateral until we no longer see an increase in the number of inliers
+                if attempt_improvement:
+                    num_iterations = N - 1
+            # Increment the number of iterations
+            num_iterations += 1
+            # Check for early termination criteria
+            if num_inliers / num_points >= desired_inlier_ratio and attempt_improvement == False:
+                attempt_improvement = True
+                num_iterations = N
+            # If we reach the maximum number of iterations, begin attempting improvement on the best solution found thus far
+            elif num_iterations == N:
+                if not attempt_improvement:
+                    attempt_improvement = True
+        # Check if the best fit we found meets the criteria to be a good enough fit to call it a probable quadrilateral
+        if best_inlier_count / num_points >= required_inlier_ratio:
+            # Check if the quadrilateral is a parallelogram by computing the dot product of the two sets
+            # of unit vectors that should be parallel
+            # TODO: Update how we check for a parallelogram to be more robust
+            v1 = best_quad[0,:] - best_quad[1,:]
+            v1 = v1 / np.sqrt(np.sum(v1**2))
+            v2 = best_quad[3,:] - best_quad[2,:]
+            v2 = v2 / np.sqrt(np.sum(v2**2))
+            v3 = best_quad[1,:] - best_quad[2,:]
+            v3 = v3 / np.sqrt(np.sum(v3**2))
+            v4 = best_quad[0,:] - best_quad[3,:]
+            v4 = v4 / np.sqrt(np.sum(v4**2))
+            v1v2 = abs(np.dot(v1, v2))
+            v3v4 = abs(np.dot(v3, v4))
+
+            # Only accept the quadrilateral if the dot product is above the specified threshold that we consider to be a parallelogram
+            if v1v2 >= parallel_threshold and v3v4 >= parallel_threshold:
+                # Check if the points are in clockwise or counterclockwise order around the quadrilateral (sum over edges (r2-r1)(c2+c1))
+                temp_quad = np.roll(best_quad, -1, axis=0)
+                temp_quad = np.vstack([temp_quad[:, 0] - best_quad[:, 0], temp_quad[:, 1] + best_quad[:, 1]]).T
+                # If the sum is negative, the points are in counter-clockwise order, and we need to reorder them to be clockwise
+                if np.sum(temp_quad[:, 0] * temp_quad[:, 1]) < 0:
+                    best_quad[[1, 3]] = best_quad[[3, 1]]
+                # Append the quadrilateral to the list of quadrilaterals
+                quad_list.append(best_quad)
+    # Return the list of any quadrilaterals found
+    return quad_list
+
+# First, a number of helper functions, to make the code more readable and compact
+def get_intersection_of_lines(line_1, line_2):
+    '''
+    Args
+    ----
+    line_1:     A list of the form [solve_for, slope, intercept]
+    line_2:     A list of the form [solve_for, slope, intercept]
+    '''
+    # Get the intersection of the two lines
+    [solve_for_1, slope_1, intercept_1] = line_1
+    [solve_for_2, slope_2, intercept_2] = line_2
+    # TODO: check for lines that have the same slope (either they never intercept, or they always intercept)
+    # Both equations are in the form column = slope row + intercept (y = m x + b)
+    if solve_for_1 == 'column' and solve_for_2 == 'column':
+        row = (intercept_2 - intercept_1) / (slope_1 - slope_2)
+        column = slope_1 * row + intercept_1
+    # Both equations are in the form row = slope column + intercept (x = m y + b)
+    elif solve_for_1 == 'row' and solve_for_2 == 'row':
+        column = (intercept_2 - intercept_1) / (slope_1 - slope_2)
+        row = slope_1 * column + intercept_1
+    # The first equation is in the form column = slope row + intercept (y = m x + b) 
+    # while the second is in the form row = slope column + intercept (x = m y + b)
+    elif solve_for_1 == 'column' and solve_for_2 == 'row':
+        column = (slope_1 * intercept_2 + intercept_1) / (1 - slope_1 * slope_2)
+        row = slope_2 * column + intercept_2
+    # The first equation is in the form row = slope column + intercept (x = m y + b)
+    # while the second is in the form column = slope row + intercept (y = m x + b)
+    else:
+        row = (slope_1 * intercept_2 + intercept_1) / (1 - slope_1 * slope_2)
+        column = slope_2 * row + intercept_2
+    # Return the intersection point
+    return np.round([row, column]).astype(int)
+
+def distance_between_point_and_line_segment(point, line_point_1, line_point_2):
+        [rp, cp] = point
+        [r1, c1] = line_point_1
+        [r2, c2] = line_point_2
+        # Vector for the line segment
+        vec_12 = [r2 - r1, c2 - c1]
+        # Vector for line_point_1 to point
+        vec_1p = [rp - r1, cp - c1]
+        # Vector for line_point_2 to point
+        vec_2p = [rp - r2, cp - c2]
+        # Dot products
+        dp_12_2p = np.dot(vec_12, vec_2p)
+        dp_12_1p = np.dot(vec_12, vec_1p)
+        # Handle when closest point is line_point_2
+        if dp_12_2p > 0:
+            dist = np.sqrt(vec_2p[0]**2 + vec_2p[1]**2)
+        # Handle when the closest point is line_point_1
+        elif dp_12_1p < 0:
+            dist = np.sqrt(vec_1p[0]**2 + vec_1p[1]**2)
+        # Handle when the closest point is between line_point_1 and line_point_2
+        else:
+            dist = abs(vec_12[0] * vec_1p[1] - vec_12[1] * vec_1p[0]) / np.sqrt(vec_12[0]**2 + vec_12[1]**2)
+        # Return the distance
+        return dist
+    
+def distance_between_point_and_line(point, line_type, slope, intercept):
+    [r, c] = point
+    # For r = slope c + intercept (x = m y + b)
+    if line_type == 'row':
+        return abs(intercept + slope * c - r) / np.sqrt(1 + slope**2)
+    # For c = slope r + intercept (y = m x + b)
+    else:
+        return abs(intercept + slope * r - c) / np.sqrt(1 + slope**2)
+        
+def least_squares_line_fit(line_points: np.ndarray):
+    # Fit a line to the points, trying forms y = m x + b and x = m y + b to see which is the better fit
+    # This is necessary because linear regression for vertical lines is very poor with the form y = m x + b
+    # likewise for horizontal lines we do not want to use the form x = m y + b
+    try:
+        [num_points, _] = line_points.shape
+    except ValueError:
+        print(line_points)
+        exit()
+    # y = m x + b
+    A1 = np.vstack([line_points[:, 0], np.ones(num_points)]).T
+    slope_x, intercept_x = np.linalg.lstsq(A1, line_points[:, 1], rcond=None)[0]
+    # x = m y + b
+    A2 = np.vstack([line_points[:, 1], np.ones(num_points)]).T
+    slope_y, intercept_y = np.linalg.lstsq(A2, line_points[:, 0], rcond=None)[0]
+    # Calculate sum of squares for each line approximation
+    err_x = 0
+    err_y = 0
+    for r, c in line_points:
+        err_x += (c - (slope_x * r + intercept_x))**2
+        err_y += (r - (slope_y * c + intercept_y))**2
+    # Determine which line is a better approximation, and set the output values appropriately
+    if err_x < err_y:
+        slope = slope_x
+        intercept = intercept_x
+        solve_for = 'column'
+    else:
+        slope = slope_y
+        intercept = intercept_y
+        solve_for = 'row'
+    # Return the line parameters
+    return solve_for, slope, intercept
+
+def get_random_point_and_fit_line(shape_points: np.ndarray, points_per_line: int, rng: np.random.Generator) -> list[float, float, np.ndarray]:
+    # Get the total number of points in the shape
+    try:
+        [rows, _] = shape_points.shape
+    except:
+        # If there are not enough points to fit a line, return an empty list, and a line at y = 0
+        return ['column', 0, 0, np.array([])]
+    # Randomly roll the points and take the first 'points_for_line' points.
+    roll_value = rng.integers(0, rows)
+    temp_points = np.roll(shape_points, roll_value, axis=0)
+    line_points = temp_points[0:points_per_line, :]
+    leftover_points = temp_points[points_per_line:, :]
+    # Get approximate line for the points
+    solve_for, slope, intercept = least_squares_line_fit(line_points)
+    # Return the line parameters and the leftover points.
+    return [solve_for, slope, intercept, leftover_points]
+
+def add_quads_to_axis(ax, quads):
+    for quad_pts in quads:
+        for pt in quad_pts:
+            ax.scatter(pt[1], pt[0], c='g', s=2)
+        for i in range(4):
+            ax.plot([quad_pts[i][1], quad_pts[(i+1)%4][1]], [quad_pts[i][0], quad_pts[(i+1)%4][0]], c='g')
+    return ax
