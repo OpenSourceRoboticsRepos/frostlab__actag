@@ -1,29 +1,12 @@
-# README #
+# AcTag: Opti-Acoustic Fiducial Markers for use Underwater 
 
-This README would normally document whatever steps are necessary to get your application up and running.
+This open source library is currently a work in progress. 
 
-### What is this repository for? ###
+The code is written for Python 3.10 and up, and is ready to be used. 
+However, documentation, licensing, examples, and tests are currently a work in progress. 
 
-* Quick summary
-* Version
-* [Learn Markdown](https://bitbucket.org/tutorials/markdowndemo)
+To generate tag families, refer to the README in the actag_families folder.
 
-### How do I get set up? ###
+To use the actag detector, refer to the actag.py file in the actag_detection folder. 
+All that is necessary is to initialize an AcTag object (the class is defined in actag.py) and call the run_detection() function, with a valid sonar image as the argument.
 
-* Summary of set up
-* Configuration
-* Dependencies
-* Database configuration
-* How to run tests
-* Deployment instructions
-
-### Contribution guidelines ###
-
-* Writing tests
-* Code review
-* Other guidelines
-
-### Who do I talk to? ###
-
-* Repo owner or admin
-* Other community or team contact
