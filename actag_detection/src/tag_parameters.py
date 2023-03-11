@@ -39,7 +39,9 @@ class AcTagParams:
 
         # Open the java file and read the contents
         # TODO: Have a more robust way of finding the java file, or allowing the user to override the path
-        java_file = open("actag_families/src/april/tag/" + self.tag_family + ".java", "r")
+        path_to_actag_repo = __file__[:__file__.find("actag_detection")]
+        path_to_actag_families = path_to_actag_repo + str("actag_families/generated_families/")
+        java_file = open(path_to_actag_families + self.tag_family + ".java", "r")
         java_file_str = java_file.read()
 
         # Close the java file
