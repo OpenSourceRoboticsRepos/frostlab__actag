@@ -47,7 +47,7 @@
 
   <target name="build-java">
     <javac
-       srcdir="src"
+       srcdir="../actag_families"
        includes="**/*.java"
        debug="on"
        optimize="off"

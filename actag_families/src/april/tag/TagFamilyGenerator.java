@@ -131,7 +131,7 @@ public class TagFamilyGenerator
 
         TagFamilyGenerator tfg = new TagFamilyGenerator(layout, minhamming);
         tfg.compute();
-        tfg.report();
+        tfg.report(false);
     }
 
     boolean isCodePartiallyOkay(long v, int nRotCodesPartial, String layoutName)
@@ -366,7 +366,7 @@ public class TagFamilyGenerator
                 if ((System.currentTimeMillis() - lastreporttime > 60 * 60 * 1000) ||
                         (codelist.size() > 1.1*lastNumCodes && System.currentTimeMillis() - lastreporttime > 60*1000)) {
                     System.out.printf("Saving partial AcTag family...\n");
-                    report();
+                    report(true);
                     System.out.printf("\nPartial AcTag family saved. Continuing with computation...\n");
                     lastreporttime = System.currentTimeMillis();
                     lastNumCodes = codelist.size();
@@ -506,7 +506,7 @@ public class TagFamilyGenerator
                     System.out.printf("%8.4f%%  codes: %-5d (%.0f iters/sec, %.2f minutes = %.2f hours)           \n",
                         donepercent, codelist.size(), rate, secremaining / (60.0), secremaining / 3600.0);
                     if (rate == 0 && !firstError && lastRate == 0) {
-                        System.out.printf("\n ============ ERROR: Unknown termination time due to all threads being busy. =========================\n");
+                        System.out.printf("\n ============ ERROR: Unknown termination time ========================================================\n");
                         System.out.printf(" - Partial Families will automatically be saved if you don't want to wait the full computation time.\n");
                         System.out.printf("   Wait for the \"Partial AcTag family saved. Continuing with computation...\" line in the terminal\n");
                         System.out.printf("   output, and then hit CTRL-C. The generation script will finish generating the partial AcTag family.\n");
@@ -569,12 +569,19 @@ public class TagFamilyGenerator
         return new TagFamily(layout, minhamming, codes);
     }
 
-    void report()
+    void report(boolean isPartialFamily)
     {
         int nCodes;
         synchronized (codelist) {
             nCodes = codelist.size();
         }
+
+        // If number of codes is zero, exit the program
+        if (nCodes == 0) {
+            System.out.println("ERROR: No tags found in this family. Increase the # of data bits or decrease the hamming distance");
+            System.exit(1);
+        }
+
         long codes[] = new long[nCodes];
         for (int i = 0; i < nCodes; i++)
             codes[i] = codelist.get(i);
@@ -654,9 +661,13 @@ public class TagFamilyGenerator
             String cname = String.format("AcTag%dh%d", nbits, minhamming);
             try {
                 final String dir = System.getProperty("user.dir");
-                FileWriter fileWriter = new FileWriter(dir + "/src/april/tag/" + cname + "Sonar.java");
+                FileWriter fileWriter = new FileWriter(dir + "/generated_families/" + cname + "Sonar.java");
                 PrintWriter printWriter = new PrintWriter(fileWriter);
                 String cnameCam = String.format("AcTag%dh%d", nbits, cameraMinHam);
+                if (isPartialFamily) {
+                    printWriter.printf("// WARNING: This AcTag family is INCOMPLETE. If you need all the\n");
+                    printWriter.printf("// tags in this family, please delete this file and regenerate.\n\n");
+                }
                 printWriter.printf("/** Tag family with %d distinct codes.\n", codes.length);
                 if(layout.getName().equals("Sonar")) {
                     printWriter.printf("    bits: %d,\n    minimum hamming in sonar: %d,\n", nbits, minhamming);
@@ -709,7 +720,6 @@ public class TagFamilyGenerator
 
                 // Print output for the sonar.
                 printWriter.printf("**/\n");
-                printWriter.printf("// Use the following class in the sonar_fiducial_markers repository\n", cname);
                 printWriter.printf("package april.tag;\n\n");
                 printWriter.printf("public class %sSonar extends TagFamily\n", cname);
                 printWriter.printf("{\n");
@@ -752,9 +762,8 @@ public class TagFamilyGenerator
 
                 // Print output for the camera
                 printWriter.close();
-                FileWriter fileWriter2 = new FileWriter(dir + "/src/april/tag/" + cnameCam + ".java");
+                FileWriter fileWriter2 = new FileWriter(dir + "/generated_families/" + cnameCam + ".java");
                 PrintWriter printWriter2 = new PrintWriter(fileWriter2);
-                printWriter2.printf("// Use the following class in the apriltag repository\n", cnameCam);
                 printWriter2.printf("package april.tag;\n\n");
                 printWriter2.printf("public class %s extends TagFamily\n", cnameCam);
                 printWriter2.printf("{\n");

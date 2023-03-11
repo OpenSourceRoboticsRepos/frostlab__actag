@@ -3,15 +3,15 @@
 # Function to finish the AcTag family generation
 function finish_generation() {
     ant
-    if [ -f "src/april/tag/${tagFamilyName}.java" ]; # Only run generation if a tag family file was generated
+    if [ -f "generated_families/${tagFamilyName}.java" ]; # Only run generation if a tag family file was generated
     then
         mkdir actag_files_for_apriltag/;
         mkdir actag_files_for_apriltag/$tagFamilyName/;
         java -cp april.jar april.tag.TagToC april.tag.$tagFamilyName ./actag_files_for_apriltag/$tagFamilyName/
-        rm src/april/tag/${tagFamilyName}.java
-        mv src/april/tag/${tagFamilyName}Sonar.java src/april/tag/${tagFamilyName}.java
+        rm generated_families/${tagFamilyName}.java
+        mv generated_families/${tagFamilyName}Sonar.java generated_families/${tagFamilyName}.java
         tagFamilyNameSonar="${tagFamilyName}Sonar"
-        sed -i "s/${tagFamilyNameSonar}/${tagFamilyName}/g" src/april/tag/${tagFamilyName}.java
+        sed -i "s/${tagFamilyNameSonar}/${tagFamilyName}/g" generated_families/${tagFamilyName}.java
 
         # Generate images if flag is set
         if $generateimages
@@ -58,22 +58,23 @@ echo ""
 trap "finish_generation" INT;
 
 # Check to see if family is already generated
-if [ -f "src/april/tag/${tagFamilyName}.java" ];
+mkdir generated_families/;
+if [ -f "generated_families/${tagFamilyName}.java" ];
 then
     ant
     echo ""
     echo "${tagFamilyName}.java already generated..."
-    echo "Delete the src/april/tag/${tagFamilyName}.java if you want to regenerate it"
+    echo "Delete the generated_families/${tagFamilyName}.java if you want to regenerate it"
 
     # Check if the c and h files are generated, and generated them if not
-    if [ -f "actag_files_for_apriltag/${tagFamilyName}/tag${tagFamilyName}.c" ];
+    if [[ -f "actag_files_for_apriltag/${tagFamilyName}/tag${tagFamilyName}.c" ]] && [[ -f "actag_files_for_apriltag/${tagFamilyName}/tag${tagFamilyName}.h" ]];
     then
         echo "C files already generated..."
     else
         echo "Generating C files..."
         mkdir actag_files_for_apriltag/;
         mkdir actag_files_for_apriltag/$tagFamilyName/;
-        java -cp april.jar april.tag.TagToC april.tag.$tagFamilyName ./actag_files_for_apriltag/$tagFamilyName/
+        java -cp april.jar april.tag.TagToC april.tag.$tagFamilyName ./actag_files_for_apriltag/$tagFamilyName/;
     fi
 
     # Check if they want to generate the images... if so, do it
