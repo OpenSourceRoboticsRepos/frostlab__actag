@@ -5,7 +5,7 @@ In addition, this module allows you to generate your own custom AcTag families.
 
 An AcTag is a opti-acoustic fiducial marker that can be detected in a camera and a sonar. 
 Each tag contains a center region of white pixels, surrounded by a black square of pixels. 
-The data bits then form a single pixel wide square around the outer edge. 
+The data bits then form a single pixel-wide square around the outer edge. 
 An example AcTag with each of the pixels labeled is shown below; where ’d’ denotes a data bit, ’k’ a black bit, and ’w’ a white bit:
 
 ![Alt text](/actag_families/image_files/example_images/AcTagPixelLayout.png "The layout string for a 24 data bit tag family overlaid onto an example tag.")
@@ -21,7 +21,7 @@ The number of data bits in an AcTag family can be specified, as well as the mini
 The name of the AcTag family will depend on the value of these parameters. 
 For example, an AcTag family with a data bit value of 24 and a minimum hamming distance value of 10 would be called "AcTag24h10". 
 
-If you want to use pre-generated AcTag families, see the following [Included AcTag families](#markdown-header-included-actag-families) section. 
+If you want to use an included AcTag families, see the following [Included AcTag families](#markdown-header-included-actag-families) section. 
 If you want to generate your own custom AcTag families, see the [Generating Custom AcTag Families](#markdown-header-generating-custom-actag-families) section further below.
 
 ## Included AcTag Families
