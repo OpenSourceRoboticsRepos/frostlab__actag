@@ -1,5 +1,9 @@
 import numpy as np
 import matplotlib.pyplot as plt
+import sys
+
+path_to_actag_detection_src = __file__[:__file__.find("/actag.py")+1]
+sys.path.append(path_to_actag_detection_src)
 
 from sonar_parameters import SonarParams
 from tag_parameters import AcTagParams
