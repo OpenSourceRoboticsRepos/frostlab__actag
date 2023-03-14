@@ -25,8 +25,6 @@ This open-source repository contains everything needed to start using AcTags. Fo
  
 ## Constructing AcTags
 
-*NOTE: This section is a work in progress.*
-
 Once you've picked an AcTag family to use, you can now begin constructing physical AcTags. AcTags were designed to be cheap and easy to manufacture. Below is the AcTag Bill of Materials for a 1' tag and a 2' tag:
 
 | Material                                            | Unit Cost  | Cost per 1' AcTag  | Cost per 2' AcTag  | Provider | Link |
@@ -43,13 +41,13 @@ Note that all monetary values are in U.S. dollars. The products specified may on
 
 Use the AcTag BOM to buy the necessary materials for your AcTag. If a specific material is out-of-stock or not available in your region, feel free to find substitutes that fulfill the same specifications of the original product. 
 
-To order the "1 mm Aluminum Sheet (5052 or 6061) cut w/Tag Design", you'll need to provide a .dxf file containing the shape of the black pixels on your AcTag. Use the [actag_families](https://bitbucket.org/frostlab/actag/src/master/actag_families/) module to generate the image files for your specific AcTag family, and then recreate the black tag face using CAD software. You can also holes for screws to this CAD file, as explained in step #1 of the tag construction process below. Export this file to .dxf format, and it will now be ready for cutting with [SendCutSend](https://www.sendcutsend.com). Below is an example of how an AcTag image file converted to a .dxf file:
+To order the "1 mm Aluminum Sheet (5052 or 6061) cut w/Tag Design", you'll need to provide a .dxf file containing the shape of the black pixels on your AcTag. Use the [actag_families](https://bitbucket.org/frostlab/actag/src/master/actag_families/) module to generate the image files for your specific AcTag family, and then recreate the black tag face using CAD software. You can also add holes for screws to this CAD file, as explained in step #1 of the tag construction process below. Export this file to .dxf format, and it will now be ready for cutting with [SendCutSend](https://www.sendcutsend.com). Below is an example of how an AcTag image file converted to a .dxf file:
 
 <img src="./actag_families/image_files/example_images/AcTagToDXFExample2.png" alt="An AcTag Image file to it's corresponding .dxf file.">
 
 Once you have the materials, follow the instruction below to build your AcTag:
 
-1. Drill holes in the "Aluminum Sheet cut with the Tag Design", which I'll refer to as the "tag face". The holes should have a diameter of  around 0.138" (9/64") so that the "#6 x 1 in. inch Metal Screws" will fit in them. For 1' tags, you'll need four holes for each of the corner black pixels. For 2' tags, you'll need four holes for each of the corner black pixels, and four holes that are inbetween the corner holes.
+1. Drill holes in the "Aluminum Sheet cut with the Tag Design", which I'll refer to as the "tag face". The holes should have a diameter of  around 0.138" (9/64") so that the "#6 x 1 in. inch Metal Screws" will fit in them. For 1' tags, you'll need four holes for each of the corner black pixels. For 2' tags, you'll need four holes for each of the corner black pixels, and four holes that are in between the corner holes.
 
 2. Take the "Thick Aluminum ACM Sheet" (which I'll call the "tag back") and put it behind the tag face. Line them up so that the edges of the tag back match up with the edges of the data bits on the tag face. Then, drill holes in the tag back to match the holes in the tag face. Make sure that the holes line up between both sheets.
 
@@ -64,7 +62,7 @@ Congradulations, your AcTag is complete! It is ready to be viewed by a sonar and
 ### Modifying AcTags
 There are many reasons why you would want to modify your AcTag. Perhaps you want to save money by using multiple different tag faces with one tag back. You may want to attach a weight or a mounting surface to an AcTag to help it stay underwater, or you may want to attach a buoy to avoid losing it. Whatever the reason, AcTags are pretty easy to customize.
 
-To customize an AcTag, you'll want to seperate the tag back from the rest of the materials. First, unscrew the tag face from the tag back and set aside the screws and nuts. Remove the steel spacers from the foam. If it's possible to reomve the foam do so.
+To customize an AcTag, you'll want to seperate the tag back from the rest of the materials. First, unscrew the tag face from the tag back and set aside the screws and nuts. Remove the steel spacers from the foam. If it's possible to remove the foam do so.
 
 Now that you have your tag back, you can drill holes in it and add custom designed modules for your specific purpose, whether it be a weight, a mounting surface, a buoy connection, or more. We know that each robotic application is unique, and so have decided to leave it up to the user on how they want to modify their AcTag for their specific scenario.
 
@@ -75,6 +73,7 @@ Once you are finished adding any custom modules, replace the steel spacers (and 
 The basic usage of an AcTag is simple. Place it underwater within the view of a camera/sonar, and capture imagery of the tag face. You'll know that it's working when you can see the AcTag's unique data bit pattern within the respective sensor.
 
 However, there are a few details specific to AcTags that are important to know to keep you and your equipment safe:
+
 * While using AcTags, handle with care to avoid being cut by the sharp aluminum corners of the tag face or the tag back.
 * To facilitate easy use, you may want to add a weight, buoy, or mounting surface to your AcTag. To make modifications to an AcTag, see the [Modifying AcTags](#markdown-header-modifying-actags) section above.
 * The acoustic foam of the AcTag will absorb water, which can cause rust and mold to form on your AcTag. Therefore, it's recommended to clean off and store your AcTag after each use. To do so, disassemble the AcTag and dry off all the metal pieces. Squeeze the acoustic foam to remove as much water as possible. Reassemble the AcTag and then store in an upright position so that excess water can drain off.
