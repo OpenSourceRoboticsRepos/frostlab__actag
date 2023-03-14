@@ -19,7 +19,7 @@ This open-source repository contains everything needed to start using AcTags. Fo
 
 2. Build and construct physical AcTags. See the [Constructing Actags](#markdown-header-constructing-actags) section below for more information on assembling AcTags.
 
-3. Capture images and sonar output of AcTags underwater. See the [Using AcTags](#markdown-header-using-actags) section below for more information on the safe use of AcTags in robotics research.
+3. Capture images and sonar output of AcTags underwater. See the [Using AcTags](#markdown-header-using-actags) section below for more information on the use of AcTags in the field.
 
 3. Detect AcTags with an imaging sonar or camera. See the [README.md](https://bitbucket.org/frostlab/actag/src/master/actag_detection/README.md) in the [actag_detection](https://bitbucket.org/frostlab/actag/src/master/actag_detection/) folder for more information.
  
@@ -72,7 +72,7 @@ Once you are finished adding any custom modules, replace the steel spacers (and 
 
 The basic usage of an AcTag is simple. Place it underwater within the view of a camera/sonar, and capture imagery of the tag face. You'll know that it's working when you can see the AcTag's unique data bit pattern within the respective sensor.
 
-However, there are a few details specific to AcTags that are important to know to keep you and your equipment safe:
+However, there are a few details specific to AcTags that are important to know:
 
 * While using AcTags, handle with care to avoid being cut by the sharp aluminum corners of the tag face or the tag back.
 * To facilitate easy use, you may want to add a weight, buoy, or mounting surface to your AcTag. To make modifications to an AcTag, see the [Modifying AcTags](#markdown-header-modifying-actags) section above.
