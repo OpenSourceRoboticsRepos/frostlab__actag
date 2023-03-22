@@ -2,32 +2,46 @@
 
 *NOTE: This open source library is currently a work in progress. The code is written for Python 3.10 and up, and is ready to be used. However, documentation, licensing, examples, and tests are currently a work in progress.*
 
-![Alt text](../actag_families/image_files/example_images/InputImage.png "Example image")
+![Alt text](../actag_families/image_files/example_images/BadgeFigureJustDetection.png "AcTags detected by a camera and a sonar.")
 
-Once an AcTag has been captured in a sonar image, as shown in the image above, the AcTag class can be used to detect it. It will determine the tag ID, the corner locations in the sonar image, and the corner locations relative to the sonar in range and azimuth.
+AcTags are fiducial markers that can be detected through both light and sound. Detection through light is achieved by taking advantage of the contrast between the dark acoustic foam and the light aluminum surface, which enables an AcTag to be seen by a camera. Detection through sound, on the other hand, is accomplished by the contrast of the scattering effects between rough and smooth surfaces. The rough surface of the acoustic foam generates high intensity returns even when the AcTag is not perpendicular to the sound wave. However, the smooth aluminum surface only reflects high intensities when it is perpendicular to the sonar, thus producing regions of light and dark pixels in the sonar that allow the AcTag to be detected.
+
+The [apriltag](https://github.com/AprilRobotics/apriltag) repository and this [actag_detection](https://bitbucket.org/frostlab/actag/src/master/actag_detection/) module can be used to detect AcTags in a camera and sonar, respectively. To detect an AcTag in a sonar view, see the [Detecting AcTags with a Sonar](#markdown-header-detecting-actags-with-a-sonar) section below for information. To detect AcTags in a camera view, see the [Detecting AcTags with a Camera](#markdown-header-detecting-actags-with-a-camera) section below for information.
+
+
+## Detecting AcTags with a Sonar
 
 ![Alt text](../actag_families/image_files/example_images/ResultImage.png "Example image")
 
-## Basic Usage Instructions
+Once an AcTag has been captured in a sonar image, you can use the ```AcTag``` class to detect it. The AcTag class takes a sonar image as input, and returns a list of all the detected tags. For each tag, the tag id, corner indices, and corner range and azimuth values will be returned. Follow the steps below to use the AcTag class:
 
-1. Import the AcTag detector class with ```from actag import AcTag```
-2. Initialize an AcTag object, for example: ```detector = AcTag(*[param_list])```
-3. Run the detection algorithm on a sonar image, for example: ```detected_tags = detector.run_detection(my_sonar_image)```
-	* Note that the sonar image should be a 2D numpy array with the format: 
-	```
-	[[(0, 0),  ...,  (0, -1)],			[[(max_range, max_azimuth), ..., (max_range, min_azimuth)],
-	 [ ...,    ...,    ...  ],    ->     [         ...,             ...,            ...,         ],
-	 [(-1, 0), ..., (-1, -1)]]			 [(min_range, max_azimuth), ..., (min_range, min_azimuth)]]
-	```
-4. Parse the results
-	* ```detected_tags``` will be a list of the form ```[tag_id, corner_indices, range_and_azimuth_values]``` where ```tag_id``` is an integer value indicating the tag ID in the specified tag family, ```corner_indices``` is a 2D numpy array containing the row and column values for each of the four corners of the tag with the top-left tag corner first, followed by top-right, and around in a clockwise fashion, and ```range_and_azimuth_values``` is a 2D numpy array with the range and azimuth values corresponding to each of the four corners, in the same order as ```corner_indices```.
+1. Import the AcTag detector class:
+```
+from actag import AcTag
+```
 
-## AcTag class parameters
+2. Initialize an AcTag object. See the [AcTag class parameters](#markdown-header-detecting-actag-class-parameters) section for information on the parameters. For example: 
 
 ```
 actagDetector = AcTag(min_range=0.1, max_range=5, horizontal_aperture=60,
                           vertical_aperture=12, tag_family="AcTag24h10", tag_size=0.130628571428644)
 ```
+
+3. Run the detection algorithm on a sonar image, for example: 
+```
+detected_tags = detector.run_detection(my_sonar_image)
+```
+
+Note that the sonar image should be a 2D numpy array with the format: 
+```
+[[(0, 0),  ...,  (0, -1)],			 [[(max_range, max_azimuth), ..., (max_range, min_azimuth)],
+[    ...,  ...,    ...  ],    ->      [         ...,             ...,            ...,         ],
+[(-1, 0),  ..., (-1, -1)]]			  [(min_range, max_azimuth), ..., (min_range, min_azimuth)]]
+```
+
+4. Parse the results.  ```detected_tags``` will be a list of the form ```[tag_id, corner_indices, range_and_azimuth_values]``` where ```tag_id``` is an integer value indicating the tag ID in the specified tag family, ```corner_indices``` is a 2D numpy array containing the row and column values for each of the four corners of the tag with the top-left tag corner first, followed by top-right, and around in a clockwise fashion, and ```range_and_azimuth_values``` is a 2D numpy array with the range and azimuth values corresponding to each of the four corners, in the same order as ```corner_indices```.
+
+### AcTag class parameters
 
 Below are the parameters for the AcTag class:
 
@@ -56,3 +70,9 @@ Below are the parameters for the AcTag class:
 | quads_required_inlier_ratio | float | 0.8 |  The required ratio of inliers within the total number of points to successfully fit a quadrilateral. |
 | quads_parallel_threshold | float | 0.9 | Value used for determining whether or not two lines are parallel, when checking if the quad is a parallelogram. |
 | decoding_num_bit_corrections | int | 4 | The number of bit corrections allowed during the coding process. |
+
+## Detecting AcTags with a Camera
+
+First, you'll need to import your AcTag family into the [apriltag](https://github.com/AprilRobotics/apriltag) repository. See the [actag_families](https://bitbucket.org/frostlab/actag/src/master/actag_families/) README.md for more information on how to do this.
+
+After you've done that, take the raw camera output, convert it to greyscale, and then flip the colors of the image. Now, AcTags can be detected by the [apriltag](https://github.com/AprilRobotics/apriltag) repository, as it is now a valid AprilTag. See the previous link for information on detecting your AcTag.

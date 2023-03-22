@@ -4,9 +4,7 @@ The [actag_families](https://bitbucket.org/frostlab/actag/src/master/actag_famil
 In addition, this module allows you to generate your own custom AcTag families. 
 
 An AcTag is a opti-acoustic fiducial marker that can be detected in a camera and a sonar. 
-Each tag contains a center region of white pixels, surrounded by a black square of pixels. 
-The data bits then form a single pixel-wide square around the outer edge. 
-An example AcTag with each of the pixels labeled is shown below; where ’d’ denotes a data bit, ’k’ a black bit, and ’w’ a white bit:
+Each tag contains a center region of white pixels, surrounded by a black square of pixels. Surrounding the outer edge is a set of data bits that compose a single pixel-wide square. The image below illustrates an AcTag, where each pixel is labeled with either 'd' for data bit, 'k' for black bit, or 'w' for white bit:
 
 ![Alt text](/actag_families/image_files/example_images/AcTagPixelLayout.png "The layout string for a 24 data bit tag family overlaid onto an example tag.")
 
