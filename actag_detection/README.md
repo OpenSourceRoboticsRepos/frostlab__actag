@@ -2,6 +2,11 @@
 
 *NOTE: This open source library is currently a work in progress. The code is written for Python 3.10 and up, and is ready to be used. However, documentation, licensing, examples, and tests are currently a work in progress.*
 
+![Alt text](../actag_families/image_files/example_images/InputImage.png "Example image")
+
+Once an AcTag has been captured in a sonar image, as shown in the image above, the AcTag class can be used to detect it. It will determine the tag ID, the corner locations in the sonar image, and the corner locations relative to the sonar in range and azimuth.
+
+![Alt text](../actag_families/image_files/example_images/ResultImage.png "Example image")
 
 ## Basic Usage Instructions
 
@@ -44,10 +49,10 @@ Below are the parameters for the AcTag class:
 | contours_reject_white_shapes | bool | False | Determines whether the contour rejection algorithm should reject edges that contours that go from black to white. When false, this won't reject contours that can be the inner quadrilateral of an AcTag.
 | contours_reject_by_tag_size | bool | True | If true, will reject contours outside of the tag_size error tolerances. |
 | contours_reject_by_area | bool | True | If true, will reject contours outside of the tag area error tolerances. |
-| quads_rng | np.random.Generator | np.random.default_rng() |
-quads_points_per_line_ratio: float=0.1,
-quads_dist_for_inlier: float=2.5,
-quads_desired_inlier_ratio: float=0.85,
-quads_required_inlier_ratio: float=0.8,
-quads_parallel_threshold: float = 0.9,
-decoding_num_bit_corrections: int = 4
+| quads_rng | np.random.Generator | np.random.default_rng() | The NumPy random generator class used to pick random line segments for quad fitting. |
+| quads_points_per_line_ratio | float | 0.1 | The ratio of the number of points within a contour to use for each line fit. |
+| quads_dist_for_inlier | float | 2.5 | The distance threshold for a point to be considered an inlier. |
+| quads_desired_inlier_ratio | float | 0.85 |  The desired ratio of inliers within the total number of points. |
+| quads_required_inlier_ratio | float | 0.8 |  The required ratio of inliers within the total number of points to successfully fit a quadrilateral. |
+| quads_parallel_threshold | float | 0.9 | Value used for determining whether or not two lines are parallel, when checking if the quad is a parallelogram. |
+| decoding_num_bit_corrections | int | 4 | The number of bit corrections allowed during the coding process. |
