@@ -118,6 +118,7 @@ def check_quad_for_tag(img: np.ndarray,
     for i in range(0, len(data_bit_locations)):
         total_value_bit = 0
         total_pixel_count_bit = 0
+        
         # For each pixel in the data bit neighborhood
         for r in range(data_bit_locations[i][0] - radii[i], data_bit_locations[i][0] + radii[i] + 1):
             for c in range(data_bit_locations[i][1] - radii[i], data_bit_locations[i][1] + radii[i] + 1):
