@@ -21,7 +21,6 @@ from actag import AcTag
 ```
 
 2. Initialize an AcTag object. See the [AcTag class parameters](#markdown-header-detecting-actag-class-parameters) section for information on the parameters. For example: 
-
 ```
 actagDetector = AcTag(min_range=0.1, max_range=5, horizontal_aperture=60,
                           vertical_aperture=12, tag_family="AcTag24h10", tag_size=0.130628571428644)
@@ -31,7 +30,6 @@ actagDetector = AcTag(min_range=0.1, max_range=5, horizontal_aperture=60,
 ```
 detected_tags = detector.run_detection(my_sonar_image)
 ```
-
 Note that the sonar image should be a 2D numpy array with the format: 
 ```
 [[(0, 0),  ...,  (0, -1)],			 [[(max_range, max_azimuth), ..., (max_range, min_azimuth)],
@@ -39,7 +37,7 @@ Note that the sonar image should be a 2D numpy array with the format:
 [(-1, 0),  ..., (-1, -1)]]			  [(min_range, max_azimuth), ..., (min_range, min_azimuth)]]
 ```
 
-4. Parse the results.  ```detected_tags``` will be a list of the form ```[tag_id, corner_indices, range_and_azimuth_values]``` where ```tag_id``` is an integer value indicating the tag ID in the specified tag family, ```corner_indices``` is a 2D numpy array containing the row and column values for each of the four corners of the tag with the top-left tag corner first, followed by top-right, and around in a clockwise fashion, and ```range_and_azimuth_values``` is a 2D numpy array with the range and azimuth values corresponding to each of the four corners, in the same order as ```corner_indices```.
+4. Parse the results.  ```detected_tags``` will be a list of each of the detected tags. Each detected tag will be an array of the form ```[tag_id, corner_indices, range_and_azimuth_values]``` where ```tag_id``` is an integer value indicating the tag ID in the specified tag family, ```corner_indices``` is a 2D numpy array containing the row and column values for each of the four corners of the tag with the top-left tag corner first, followed by top-right, and around in a clockwise fashion, and ```range_and_azimuth_values``` is a 2D numpy array with the range and azimuth values corresponding to each of the four corners, in the same order as ```corner_indices```.
 
 ### AcTag class parameters
 
@@ -75,4 +73,4 @@ Below are the parameters for the AcTag class:
 
 First, you'll need to import your AcTag family into the [apriltag](https://github.com/AprilRobotics/apriltag) repository. See the [actag_families](https://bitbucket.org/frostlab/actag/src/master/actag_families/) README.md for more information on how to do this.
 
-After you've done that, take the raw camera output, convert it to greyscale, and then flip the colors of the image. Now, AcTags can be detected by the [apriltag](https://github.com/AprilRobotics/apriltag) repository, as it is now a valid AprilTag. See the previous link for information on detecting your AcTag.
+After you've done that, take the raw camera output, convert it to greyscale, and then flip the colors of the image. Now, AcTags can be detected by the [apriltag](https://github.com/AprilRobotics/apriltag) repository, as it is now a valid AprilTag. See the [apriltag](https://github.com/AprilRobotics/apriltag) repository for information on how to detect it.
