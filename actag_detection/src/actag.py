@@ -104,15 +104,18 @@ class AcTag:
         return detected_tags
     
     def visualize_detection(self, sonar_img: np.ndarray) -> np.ndarray:
-        fig, ((ax1, ax2, ax3), (ax4, ax5, ax6)) = plt.subplots(2, 3, figsize=(15, 10))
+        fig, ((ax1, ax2, ax3), (ax4, ax5, ax6)) = plt.subplots(2, 3, figsize=(12, 6))
         ax1.imshow(sonar_img, cmap='gray')
+        ax1.set_title("Input Image")
         filtered_img = median_filter_multiprocessed(sonar_img, 
                                             self.median_filter_kernel_radius)
         ax2.imshow(filtered_img, cmap='gray')
+        ax2.set_title("Filtered Image")
         binarized_img = adaptive_threshold_multiprocessed(filtered_img, 
                                             self.adaptive_threshold_kernel_radius, 
                                             self.adaptive_threshold_offset)
         ax3.imshow(binarized_img, cmap='gray')
+        ax3.set_title("Binarized Image")
         contour_list = get_contours(binarized_img, 
                                     self.sonar_parameters,
                                     self.actag_parameters,
@@ -124,6 +127,7 @@ class AcTag:
                                     self.contours_reject_by_tag_size, 
                                     self.contours_reject_by_area)
         ax4.imshow(convert_contour_list_to_img(contour_list, sonar_img.shape), cmap='gray')
+        ax4.set_title("Remaining Contours")
         quad_list = fit_quadrilaterals_to_contours(contour_list, 
                                     sonar_img.shape, 
                                     self.quads_rng,
@@ -132,8 +136,8 @@ class AcTag:
                                     self.quads_desired_inlier_ratio,
                                     self.quads_required_inlier_ratio,
                                     self.quads_parallel_threshold)
-        print(quad_list)
         ax5.imshow(convert_contour_list_to_img(contour_list, sonar_img.shape), cmap='gray')
+        ax5.set_title("Detected Quads")
         add_quads_to_axis(ax5, quad_list)
         add_sample_locations_to_axis(ax5, quad_list, self.actag_parameters, sonar_img.shape)
         detected_tags = decode_tags(filtered_img, 
@@ -142,6 +146,7 @@ class AcTag:
                                     self.actag_parameters,
                                     self.decoding_num_bit_corrections)
         ax6.imshow(sonar_img, cmap='gray')
+        ax6.set_title("Tag Detections")
         add_detected_tags_to_axis(ax6, detected_tags, sonar_img.shape)
         plt.show()
         

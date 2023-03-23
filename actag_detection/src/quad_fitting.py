@@ -1,5 +1,10 @@
 import numpy as np
 
+# Custom exception for use when trying to find the intercept
+# of two lines with equal slope
+class UndefinedInterceptForLinesWithEqualSlopes(Exception):
+    pass
+
 def fit_quadrilaterals_to_contours(contour_list: list[list], 
                                    img_shape: tuple[int, int], 
                                    rng: np.random.Generator,
@@ -41,6 +46,7 @@ def fit_quadrilaterals_to_contours(contour_list: list[list],
         # Convert to numpy array, excluding the last point (which is a duplicate of the first)
         contour_points = np.array([point_rows[:-1], point_cols[:-1]]).T
         [num_points, _]  = contour_points.shape
+
         # Calculate how many points are used for each line fit, ensuring 
         # that at least 2 points are used, as that is the minimum needed
         points_for_line = max(2, int(np.round(points_per_line_ratio * num_points)))
@@ -56,7 +62,7 @@ def fit_quadrilaterals_to_contours(contour_list: list[list],
             slopes = []
             temp_points = contour_points.copy()
             for i in range(4):
-                # Normal case, ranomly select points for the lines
+                # Normal case, randomly select points for the lines
                 if not attempt_improvement or len(best_inliers) == 0:
                     [solve_for, slope, intercept, temp_points] = get_random_point_and_fit_line(temp_points, points_for_line, rng)
                 # Special case, on the last run of this loop we want to try to refine the lines based on the best inlier sets found
@@ -82,12 +88,16 @@ def fit_quadrilaterals_to_contours(contour_list: list[list],
             
             # Solve for the intersections, getting the four corners of the quadrilateral
             intersections = []
+            
             # The order is such that we should get the four points in either clockwise or counterclockwise order around the quadrilateral
-            intersections.append(get_intersection_of_lines(sorted_lines[0], sorted_lines[2]))
-            intersections.append(get_intersection_of_lines(sorted_lines[0], sorted_lines[3]))
-            intersections.append(get_intersection_of_lines(sorted_lines[1], sorted_lines[3]))
-            intersections.append(get_intersection_of_lines(sorted_lines[1], sorted_lines[2]))
-            intersections_array = np.array(intersections)
+            try:
+                intersections.append(get_intersection_of_lines(sorted_lines[0], sorted_lines[2]))
+                intersections.append(get_intersection_of_lines(sorted_lines[0], sorted_lines[3]))
+                intersections.append(get_intersection_of_lines(sorted_lines[1], sorted_lines[3]))
+                intersections.append(get_intersection_of_lines(sorted_lines[1], sorted_lines[2]))
+                intersections_array = np.array(intersections)
+            except UndefinedInterceptForLinesWithEqualSlopes:
+                continue
         
             # Move on to the next iteration if any of the intersection points lie outside of the image bounds
             if np.any(intersections_array < 0) or np.any(intersections_array >= img_shape):
@@ -175,6 +185,11 @@ def get_intersection_of_lines(line_1, line_2):
     # Get the intersection of the two lines
     [solve_for_1, slope_1, intercept_1] = line_1
     [solve_for_2, slope_2, intercept_2] = line_2
+
+    # Make sure they don't have the same slope
+    if slope_1 == slope_2:
+        raise UndefinedInterceptForLinesWithEqualSlopes()
+
     # TODO: check for lines that have the same slope (either they never intercept, or they always intercept)
     # Both equations are in the form column = slope row + intercept (y = m x + b)
     if solve_for_1 == 'column' and solve_for_2 == 'column':
@@ -268,6 +283,8 @@ def get_random_point_and_fit_line(shape_points: np.ndarray, points_per_line: int
     # Get the total number of points in the shape
     try:
         [rows, _] = shape_points.shape
+        if rows <= 1:
+            raise Exception()
     except:
         # If there are not enough points to fit a line, return an empty list, and a line at y = 0
         return ['column', 0, 0, np.array([])]

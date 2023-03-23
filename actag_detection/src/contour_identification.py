@@ -81,8 +81,9 @@ def get_contours(img: np.ndarray,
                     searchable_img, contour_chain, pixels_in_contour, extrema = trace_contour(processing_img, 
                                                                                      searchable_img, i, j, 
                                                                                      eight_connected_neighbors)
+                    
                     # Determine if the contour is added to our list or not
-                    rmax, rmin, cmax, cmin = extrema
+                    rmin, rmax, cmin, cmax = extrema
                     if reject_by_tag_size or reject_by_area:
                         # Calculate useful values for contour rejection
                         range_pix = rmax - rmin
