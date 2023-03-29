@@ -1,5 +1,6 @@
 import numpy as np
 import matplotlib.pyplot as plt
+from matplotlib.lines import Line2D
 
 from sonar_parameters import SonarParams
 from tag_parameters import AcTagParams
@@ -118,6 +119,7 @@ def check_quad_for_tag(img: np.ndarray,
     for i in range(0, len(data_bit_locations)):
         total_value_bit = 0
         total_pixel_count_bit = 0
+        
         # For each pixel in the data bit neighborhood
         for r in range(data_bit_locations[i][0] - radii[i], data_bit_locations[i][0] + radii[i] + 1):
             for c in range(data_bit_locations[i][1] - radii[i], data_bit_locations[i][1] + radii[i] + 1):
@@ -142,6 +144,7 @@ def check_quad_for_tag(img: np.ndarray,
     numInFam = len(tag_params.tags_in_family)/8
     numInFamRev = len(tag_params.tags_in_family)/2
     for i in range(0, len(tag_params.tags_in_family)):
+
         hamming_dist = 0
         for j in range(0, len(tag_params.tags_in_family[i])):
             hamming_dist += tag_params.tags_in_family[i][j] ^ decoded_data_bits[j]
@@ -179,5 +182,14 @@ def add_detected_tags_to_axis(ax: plt.Axes,
                               detected_tags: list[list],
                               img_dims: tuple[int, int]
                               ) -> None:
-    # TODO: Complete this function to draw the detected tags on a matplolib axis
-    pass
+    # For each detected tag
+    for tag in detected_tags:
+        # Draw lines between each pair of points
+        for i in range(0, 4):
+            pt1 = tag[1][i]
+            pt2 = tag[1][(i+1)%4]
+            x_vals = [pt1[0], pt2[0]]
+            y_vals = [pt1[1], pt2[1]]
+            ax.add_line(Line2D(y_vals, x_vals, color="lime"))
+
+            # TODO: Add text with the tag id and the tag corners

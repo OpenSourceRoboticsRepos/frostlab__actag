@@ -2,14 +2,14 @@
 
 *NOTE: This open source library is currently a work in progress. The code is written for Python 3.10 and up, and is ready to be used. However, documentation, licensing, examples, and tests are currently a work in progress.*
 
-<img src="./actag_families/image_files/example_images/AcTagExampleUsage2.png" alt="Hovering Autonomous Underwater Vehicle (AUV) in water with an AcTag. Examples of acoustic and optical output of tag detection are also shown.">
+<img src="./actag_families/image_files/example_images/AcTagExampleUsage.png" alt="Hovering Autonomous Underwater Vehicle (AUV) in water with an AcTag. Examples of acoustic and optical output of tag detection are also shown.">
 
 AcTag is a novel opti-acoustic fiducial marker that can be detected in both optical and acoustic images. When seen through an imaging sonar, AcTags provide the unique identification of four individual landmarks per tag, and provide relative range and azimuth values to each landmark. When seen with a camera, AcTags provide a valid 6-DOF pose estimate through the use of the [apriltag](https://github.com/AprilRobotics/apriltag) repository. In addition, AcTags are cheap, easy to manufacture, and can be easily detected with this open-source repository. Therefore, we believe that AcTag has significant potential to improve underwater robotic localization and mapping by enabling accurate tracking of objects in underwater environments.
 
 
 Below, the physical and pixel layout of an AcTag are shown in (a) and (b), respectively. Physically, AcTags consist of a 1 mm aluminum face place with the tag ID pattern cut out of the metal, a 12 mm thick layer of acoustic foam to scatter sound waves, and a back plate of thick aluminum or ACM to provide structural integrity and weight. A physical AcTag is shown in (a). This design causes the pixel layout of the AcTag to appear within the views of an imaging sonar and a camera. 
 
-<img src="./actag_families/image_files/example_images/AcTagFullLayout2.png" alt="The physical and pixel layout of an AcTag.">
+<img src="./actag_families/image_files/example_images/AcTagFullLayout.png" alt="The physical and pixel layout of an AcTag.">
 
 The pixel layout of an AcTag consists of a center region of white pixels surrounded by a black square of pixels. The data bits then form a single pixel-wide square around the outer edge. An example AcTag with each of the pixels labeled is shown in (b); where ’d’ denotes a data bit, ’k’ a black bit, and ’w’ a white bit. This pixel layout allows for the AcTags to be detected and decoded by our [actag_detection](https://bitbucket.org/frostlab/actag/src/master/actag_detection/) algorithm and the [apriltag](https://github.com/AprilRobotics/apriltag) repository.
 
@@ -43,7 +43,7 @@ Use the AcTag BOM to buy the necessary materials for your AcTag. If a specific m
 
 To order the "1 mm Aluminum Sheet (5052 or 6061) cut w/Tag Design", you'll need to provide a .dxf file containing the shape of the black pixels on your AcTag. Use the [actag_families](https://bitbucket.org/frostlab/actag/src/master/actag_families/) module to generate the image files for your specific AcTag family, and then recreate the black tag face using CAD software. You can also add holes for screws to this CAD file, as explained in step #1 of the tag construction process below. Export this file to .dxf format, and it will now be ready for cutting with [SendCutSend](https://www.sendcutsend.com). Below is an example of how an AcTag image file converted to a .dxf file:
 
-<img src="./actag_families/image_files/example_images/AcTagToDXFExample2.png" alt="An AcTag Image file to it's corresponding .dxf file.">
+<img src="./actag_families/image_files/example_images/AcTagToDXFExample.png" alt="An AcTag Image file to it's corresponding .dxf file.">
 
 Once you have the materials, follow the instruction below to build your AcTag:
 
