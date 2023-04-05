@@ -103,6 +103,17 @@ def fit_quadrilaterals_to_contours(contour_list: list[list],
             if np.any(intersections_array < 0) or np.any(intersections_array >= img_shape):
                 num_iterations += 1
                 continue
+
+            # If any of the intersections are the same point, this isn't a quadrilateral.
+            # Go on to the next iteration
+            intersections_match = False
+            for i in range(0, 4):
+                for j in range(i+1, 4):
+                    if intersections[i][0] == intersections[j][0] and intersections[i][1] == intersections[j][1]:
+                        intersections_match = True
+            if intersections_match:
+                continue
+
             # Calculate the distance between each point and each of the four sides of the quadrilateral
             distances = np.zeros((num_points, 4))
             for i, point in enumerate(contour_points):

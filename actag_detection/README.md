@@ -22,8 +22,10 @@ from actag import AcTag
 
 2. Initialize an AcTag object. See the [AcTag class parameters](#markdown-header-detecting-actag-class-parameters) section for information on the parameters. For example: 
 ```
-actagDetector = AcTag(min_range=0.1, max_range=5, horizontal_aperture=60,
-                          vertical_aperture=12, tag_family="AcTag24h10", tag_size=0.130628571428644)
+actagDetector = AcTag(min_range=0.1, max_range=1.5, horizontal_aperture=1.0472, 
+                      vertical_aperture=0.20944, tag_family="AcTag24h10", 
+                      tag_size=0.130628571428644, median_filter_kernel_radius=4, 
+                      adaptive_threshold_kernel_radius=8, adaptive_threshold_offset=1)
 ```
 
 3. Run the detection algorithm on a sonar image, for example: 
@@ -37,18 +39,26 @@ Note that the sonar image should be a 2D numpy array with the format:
 [(-1, 0),  ..., (-1, -1)]]			  [(min_range, max_azimuth), ..., (min_range, min_azimuth)]]
 ```
 
-4. Parse the results.  ```detected_tags``` will be a list of each of the detected tags. Each detected tag will be an array of the form ```[tag_id, corner_indices, range_and_azimuth_values]``` where ```tag_id``` is an integer value indicating the tag ID in the specified tag family, ```corner_indices``` is a 2D numpy array containing the row and column values for each of the four corners of the tag with the top-left tag corner first, followed by top-right, and around in a clockwise fashion, and ```range_and_azimuth_values``` is a 2D numpy array with the range and azimuth values corresponding to each of the four corners, in the same order as ```corner_indices```.
+You can also run the detection algorithm with a visualization each step with the following command:
+```
+detected_tags = detector.visualize_detection(my_sonar_image)
+```
+
+4. Parse the results.  ```detected_tags``` will be a list of each of the detected tags. Each detected tag will be an array of the form ```[tag_id, corner_indices, range_and_azimuth_values]``` where ```tag_id``` is an integer value indicating the tag ID in the specified tag family, ```corner_indices``` is a 2D numpy array containing the row and column values for each of the four corners of the tag with the top-left tag corner first, followed by top-right, and around in a clockwise fashion, and ```range_and_azimuth_values``` is a 2D numpy array with the range (in meters) and azimuth (in radians) values corresponding to each of the four corners, in the same order as ```corner_indices```.
+
+### Example Script
+The [detect_AcTag.py](https://bitbucket.org/frostlab/actag/src/master/actag_detection/example_scripts/detect_AcTag.py) script in the [example_scripts](https://bitbucket.org/frostlab/actag/src/master/actag_detection/example_scripts/) folder gives an example of how to use the AcTag class to detect an AcTag. It also demonstrates how to parse the result and plot the information on the original image.
 
 ### AcTag class parameters
 
 Below are the parameters for the AcTag class:
 
-| Parameter | Type | Default Value | Explanation |
-|-----------|----------|---------------|-------------|
+| Parameter | Type | Default Value| Explanation |
+|-----------|------|--------|-------------|
 | min_range | float | N/A | The minimum range setting on the sonar used to capture this image. |
 | max_range | float | N/A | The maximum range setting on the sonar used to capture this image. |
-| horizontal_aperature | float | N/A | The horizontal aperature setting on the sonar used to capture this image. This should be in degrees rather than radians. |
-| vertical_aperature | float | N/A | The vertical aperature setting (in degrees) on the sonar used to capture this image. |
+| horizontal_aperature | float | N/A | The horizontal aperature setting (in radians) on the sonar used to capture this image.  |
+| vertical_aperature | float | N/A | The vertical aperature setting (in radians) on the sonar used to capture this image. |
 | tag_family | str | N/A | The name of the AcTag family that should be detected. See the [actag_families](https://bitbucket.org/frostlab/actag/src/master/actag_families/) module for more information. |
 | tag_size | float | N/A | The length of the inner square of white data bits in meters. |
 | median_filter_kernel_radius | int | N/A | The neighborhood radius for the median filter. |

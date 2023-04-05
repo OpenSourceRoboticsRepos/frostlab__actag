@@ -7,8 +7,8 @@ class SonarParams:
         Args:
             min_range (float): Minimum range of the sonar in meters.
             max_range (float): Maximum range of the sonar in meters.
-            horizontal_aperture (float): Horizontal aperture of the sonar in degrees.
-            vertical_aperture (float): Vertical aperture of the sonar in degrees.
+            horizontal_aperture (float): Horizontal aperture of the sonar in radians.
+            vertical_aperture (float): Vertical aperture of the sonar in radians.
         """
         # Set the input parameters as attributes of the class
         self.min_range = min_range
@@ -16,7 +16,7 @@ class SonarParams:
         self.horizontal_aperture = horizontal_aperture
         self.vertical_aperture = vertical_aperture
         # Calculate additional parameters based on the input parameters
-        self.min_azimuth = np.deg2rad(-horizontal_aperture / 2)
-        self.max_azimuth = np.deg2rad(horizontal_aperture / 2)
-        self.min_elevation = np.deg2rad(np.pi / 2 - vertical_aperture / 2) # TODO: Are the elevation values necessary?
-        self.max_elevation = np.deg2rad(np.pi / 2 + vertical_aperture / 2)
+        self.min_azimuth = -horizontal_aperture / 2
+        self.max_azimuth = horizontal_aperture / 2
+        self.min_elevation = (np.pi / 2) - (vertical_aperture / 2) # TODO: Are the elevation values necessary?
+        self.max_elevation = (np.pi / 2) + (vertical_aperture / 2)

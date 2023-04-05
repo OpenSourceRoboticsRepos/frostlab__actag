@@ -33,7 +33,7 @@ def decode_tags(img: np.ndarray,
                 tag_id = tag[0]
                 ordered_corners = tag[1]
                 # Get the range and azimuth value for each corner
-                ordered_range_and_azimuth = np.zeros_like(ordered_corners)
+                ordered_range_and_azimuth = np.zeros_like(ordered_corners, dtype=float)
                 for i, corner in enumerate(ordered_corners):
                     ordered_range_and_azimuth[i] = [ranges[corner[0]], azimuths[corner[1]]]
                 # Store the tag info

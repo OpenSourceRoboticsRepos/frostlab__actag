@@ -19,7 +19,7 @@ The number of data bits in an AcTag family can be specified, as well as the mini
 The name of the AcTag family will depend on the value of these parameters. 
 For example, an AcTag family with a data bit value of 24 and a minimum hamming distance value of 10 would be called "AcTag24h10". 
 
-If you want to use an included AcTag families, see the following [Included AcTag families](#markdown-header-included-actag-families) section. 
+If you want to use an included AcTag family, see the following [Included AcTag families](#markdown-header-included-actag-families) section. 
 If you want to generate your own custom AcTag families, see the [Generating Custom AcTag Families](#markdown-header-generating-custom-actag-families) section further below.
 
 ## Included AcTag Families
@@ -72,7 +72,7 @@ The parameters are as follows:
 
 * i: If set, this will generate image files for the specified family into the [image_files](https://bitbucket.org/frostlab/actag/src/master/actag_families/image_files/) folder. Note: If you are using WSL, this will not work unless you have a display server like XLaunch running.
 
-When the generation script terminates, your new custom AcTag family will be ready to use with the [actag_detection](https://bitbucket.org/frostlab/actag/src/master/actag_detection/) module. For more information on detecting your AcTag families in sonar imagery, please see the README.md in the aforementioned module. 
+When the generation script terminates, your new custom AcTag family will be ready to use with the [actag_detection](https://bitbucket.org/frostlab/actag/src/master/actag_detection/) module. For more information on detecting your AcTag families in sonar imagery, please see the README.md in the aforementioned module. For information on detecting these families in camera imagery with the apriltag detector, please see the [Using AcTag Families With Apriltag](#markdown-header-using-actag-families-with-apriltag) section down below.
 
 Images of AcTags generated will be very small, so if you want them bigger, you'll need to rescale them. To do so, you may use the following command: 
  

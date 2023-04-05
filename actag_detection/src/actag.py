@@ -136,7 +136,7 @@ class AcTag:
                                     self.quads_desired_inlier_ratio,
                                     self.quads_required_inlier_ratio,
                                     self.quads_parallel_threshold)
-        ax5.imshow(convert_contour_list_to_img(contour_list, sonar_img.shape), cmap='gray')
+        ax5.imshow(filtered_img, cmap='gray')
         ax5.set_title("Detected Quads")
         add_quads_to_axis(ax5, quad_list)
         add_sample_locations_to_axis(ax5, quad_list, self.actag_parameters, sonar_img.shape)
@@ -149,4 +149,6 @@ class AcTag:
         ax6.set_title("Tag Detections")
         add_detected_tags_to_axis(ax6, detected_tags, sonar_img.shape)
         plt.show()
+
+        return detected_tags
         

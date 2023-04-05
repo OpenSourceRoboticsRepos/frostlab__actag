@@ -49,7 +49,7 @@ def get_contours(img: np.ndarray,
         range_pixel_resolution = (sonar_params.max_range - sonar_params.min_range) / img_rows # Meters per pixel
         max_tag_range_pixels = tag_params.tag_diag / range_pixel_resolution
         ranges = np.linspace(sonar_params.max_range, sonar_params.min_range, img_rows) # Max to min, to line up with image
-        azimuth_pixel_resolution = ranges * np.deg2rad(sonar_params.horizontal_aperture) / img_cols # Meters per pixel
+        azimuth_pixel_resolution = ranges * sonar_params.horizontal_aperture / img_cols # Meters per pixel
         
     # Set up an array to use for processing the image
     processing_img = img.copy()
