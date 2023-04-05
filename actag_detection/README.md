@@ -38,8 +38,7 @@ Note that the sonar image should be a 2D numpy array with the format:
 [    ...,  ...,    ...  ],    ->      [         ...,             ...,            ...,         ],
 [(-1, 0),  ..., (-1, -1)]]			  [(min_range, max_azimuth), ..., (min_range, min_azimuth)]]
 ```
-
-You can also run the detection algorithm with a visualization each step with the following command:
+You can also run the detection algorithm with a visualization of each step using the following command:
 ```
 detected_tags = detector.visualize_detection(my_sonar_image)
 ```
