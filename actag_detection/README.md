@@ -11,7 +11,7 @@ The [apriltag](https://github.com/AprilRobotics/apriltag) repository and this [a
 
 ## Detecting AcTags with a Sonar
 
-![Alt text](../actag_families/image_files/example_images/ResultImage.png "Example image")
+![Alt text](../actag_families/image_files/example_images/ResultImage.png "AcTag detected by a sonar.")
 
 Once an AcTag has been captured in a sonar image, you can use the ```AcTag``` class to detect it. The AcTag class takes a sonar image as input, and returns a list of all the detected tags. For each tag, the tag id, corner indices, and corner range and azimuth values will be returned. Follow the steps below to use the AcTag class:
 
@@ -80,6 +80,35 @@ Below are the parameters for the AcTag class:
 
 ## Detecting AcTags with a Camera
 
-First, you'll need to import your AcTag family into the [apriltag](https://github.com/AprilRobotics/apriltag) repository. See the [actag_families](https://bitbucket.org/frostlab/actag/src/master/actag_families/) README.md for more information on how to do this.
+To detect an AcTag within a camera view, you'll first need to import your AcTag family into the [apriltag](https://github.com/AprilRobotics/apriltag) repository:
 
-After you've done that, take the raw camera output, convert it to greyscale, and then flip the colors of the image. Now, AcTags can be detected by the [apriltag](https://github.com/AprilRobotics/apriltag) repository, as it is now a valid AprilTag. See the [apriltag](https://github.com/AprilRobotics/apriltag) repository for information on how to detect it.
+1. Download the [apriltag](https://github.com/AprilRobotics/apriltag) repository and follow the installation instructions found in the [README.md](https://github.com/AprilRobotics/apriltag/blob/master/README.md).
+2. Find the C files generated for your AcTag family. These are located in the [actag_files_for_apriltag](https://bitbucket.org/frostlab/actag/src/master/actag_families/actag_files_for_apriltag/) directory under a folder with your family's name.
+3. Copy the .c and .h files and save them in the main directory of the [apriltag](https://github.com/AprilRobotics/apriltag) repository.
+4. Find the [apriltag_pywrap.c](https://github.com/AprilRobotics/apriltag/blob/master/apriltag_pywrap.c) file in the [apriltag](https://github.com/AprilRobotics/apriltag) repository, and open it.
+5. Add an include statement for the .h file you just copied into the [apriltag](https://github.com/AprilRobotics/apriltag) repository. For example, if my tag family's name was "AcTag24h10", my .h file would be named "tagAcTag24h10.h", and I would include the following line into the [apriltag_pywrap.c](https://github.com/AprilRobotics/apriltag/blob/master/apriltag_pywrap.c) file:
+
+```
+#include "tagAcTag24h10.h"
+```
+
+6. Find the following #define statement in the [apriltag_pywrap.c](https://github.com/AprilRobotics/apriltag/blob/master/apriltag_pywrap.c) file:
+
+```
+#define SUPPORTED_TAG_FAMILIES(_)
+    _(tag9h2)                               \
+    _(tag36h10)                             \
+    _(tag36h11)                             \
+    ...
+```
+
+7. Append a line with your tag family's name onto the end of this define. For example, if my tag family's name was "AcTag24h10", I would append the following line onto the end of the define:
+
+```
+    _(AcTag24h10)                           \
+```
+
+8. Rebuild the [apriltag](https://github.com/AprilRobotics/apriltag) repository with the instructions found in their [README.md](https://github.com/AprilRobotics/apriltag/blob/master/README.md).
+
+Now that your AcTag is imported into the [apriltag](https://github.com/AprilRobotics/apriltag) repository, you are now ready to detect it.
+Take the raw camera output of your AcTag and convert the image to greyscale. Next, flip the colors of the image, which will make the AcTag a valid AprilTag. See the [apriltag](https://github.com/AprilRobotics/apriltag) repository for information on how to detect it.

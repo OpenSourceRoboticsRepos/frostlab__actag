@@ -32,8 +32,7 @@ This repository comes with four AcTag families included and ready to use with th
 * AcTag24h10 with 7 tags
 
 To see images of the tags in these families, please refer to the [images_files](https://bitbucket.org/frostlab/actag/src/master/actag_families/image_files/) folder. 
-For information on detecting these families in sonar imagery, see the README.md in the [actag_detection](https://bitbucket.org/frostlab/actag/src/master/actag_detection/) module. 
-For information on detecting these families in camera imagery with the apriltag detector, please see the [Using AcTag Families With Apriltag](#markdown-header-using-actag-families-with-apriltag) section down below.
+For information on detecting these families in sonar or camera imagery, see the README.md in the [actag_detection](https://bitbucket.org/frostlab/actag/src/master/actag_detection/) module. 
 
 ## Generating Custom AcTag families
 
@@ -72,7 +71,7 @@ The parameters are as follows:
 
 * i: If set, this will generate image files for the specified family into the [image_files](https://bitbucket.org/frostlab/actag/src/master/actag_families/image_files/) folder. Note: If you are using WSL, this will not work unless you have a display server like XLaunch running.
 
-When the generation script terminates, your new custom AcTag family will be ready to use with the [actag_detection](https://bitbucket.org/frostlab/actag/src/master/actag_detection/) module. For more information on detecting your AcTag families in sonar imagery, please see the README.md in the aforementioned module. For information on detecting these families in camera imagery with the apriltag detector, please see the [Using AcTag Families With Apriltag](#markdown-header-using-actag-families-with-apriltag) section down below.
+When the generation script terminates, your new custom AcTag family will be ready to use with the [actag_detection](https://bitbucket.org/frostlab/actag/src/master/actag_detection/) module. For more information on detecting your AcTag families in sonar or camera imagery, please see the README.md in the aforementioned module.
 
 Images of AcTags generated will be very small, so if you want them bigger, you'll need to rescale them. To do so, you may use the following command: 
  
@@ -96,38 +95,3 @@ To generate the AcTag28h6 family with the corresponding images:
 ```
 $ sh generateAcTags.sh -d 28 -h 6 -i
 ```
-
-## Using AcTag Families With Apriltag
-
-There are a few steps needed in order to incorporate an AcTag family with the [apriltag](https://github.com/AprilRobotics/apriltag) repository:
-
-1. Download the [apriltag](https://github.com/AprilRobotics/apriltag) repository and follow the installation instructions found in the [README.md](https://github.com/AprilRobotics/apriltag/blob/master/README.md).
-2. Find the C files generated for your AcTag family. These are located in the [actag_files_for_apriltag](https://bitbucket.org/frostlab/actag/src/master/actag_families/actag_files_for_apriltag/) directory under a folder with your family's name.
-3. Copy the .c and .h files and save them in the main directory of the [apriltag](https://github.com/AprilRobotics/apriltag) repository.
-4. Find the [apriltag_pywrap.c](https://github.com/AprilRobotics/apriltag/blob/master/apriltag_pywrap.c) file in the [apriltag](https://github.com/AprilRobotics/apriltag) repository, and open it.
-5. Add an include statement for the .h file you just copied into the [apriltag](https://github.com/AprilRobotics/apriltag) repository. For example, if my tag family's name was "AcTag24h10", my .h file would be named "tagAcTag24h10.h", and I would include the following line into the [apriltag_pywrap.c](https://github.com/AprilRobotics/apriltag/blob/master/apriltag_pywrap.c) file:
-
-```
-#include "tagAcTag24h10.h"
-```
-
-6. Find the following #define statement in the [apriltag_pywrap.c](https://github.com/AprilRobotics/apriltag/blob/master/apriltag_pywrap.c) file:
-
-```
-#define SUPPORTED_TAG_FAMILIES(_)
-    _(tag9h2)                               \
-    _(tag36h10)                             \
-    _(tag36h11)                             \
-    ...
-```
-
-7. Append a line with your tag family's name onto the end of this define. For example, if my tag family's name was "AcTag24h10", I would append the following line onto the end of the define:
-
-```
-    _(AcTag24h10)                           \
-```
-
-8. Rebuild the [apriltag](https://github.com/AprilRobotics/apriltag) repository with the instructions found in their [README.md](https://github.com/AprilRobotics/apriltag/blob/master/README.md).
-
-Now the AcTag family will be ready to use with the [apriltag](https://github.com/AprilRobotics/apriltag) repository. In order to detect your AcTag family with apriltag, please see the README.md in the [actag_detection](https://bitbucket.org/frostlab/actag/src/master/actag_detection/) module.
-    
