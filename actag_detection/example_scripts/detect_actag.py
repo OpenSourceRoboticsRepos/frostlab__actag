@@ -8,8 +8,10 @@ from src.actag import AcTag
 
 # Demonstrates the use of the AcTag class
 def main():
+    img_path = "exampleSonarImage.png"
+
     # Load the image
-    my_sonar_image = cv2.imread(path_to_actag_detection + "/example_scripts/exampleSonarImage.png", cv2.IMREAD_GRAYSCALE)
+    my_sonar_image = cv2.imread(img_path, cv2.IMREAD_GRAYSCALE)
 
     # Initialize the AcTag Detector
     detector = AcTag(min_range=0.1, max_range=1.5, horizontal_aperture=1.0472, vertical_aperture=0.20944, tag_family="AcTag24h10", 
@@ -33,8 +35,8 @@ def main():
     # Visualize decoded tags on the original image
     output_image = cv2.cvtColor(my_sonar_image, cv2.COLOR_GRAY2RGB)
     for detected_tag in detected_tags:
-        corner_locs = detected_tag[1]
         # Extract corner points
+        corner_locs = detected_tag[1]
         ptA = (corner_locs[0][0], corner_locs[0][1])
         ptB = (corner_locs[1][0], corner_locs[1][1])
         ptC = (corner_locs[2][0], corner_locs[2][1])

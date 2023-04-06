@@ -46,7 +46,7 @@ detected_tags = detector.visualize_detection(my_sonar_image)
 4. Parse the results.  ```detected_tags``` will be a list of each of the detected tags. Each detected tag will be an array of the form ```[tag_id, corner_indices, range_and_azimuth_values]``` where ```tag_id``` is an integer value indicating the tag ID in the specified tag family, ```corner_indices``` is a 2D numpy array containing the row and column values for each of the four corners of the tag with the top-left tag corner first, followed by top-right, and around in a clockwise fashion, and ```range_and_azimuth_values``` is a 2D numpy array with the range (in meters) and azimuth (in radians) values corresponding to each of the four corners, in the same order as ```corner_indices```.
 
 ### Example Script
-The [detect_AcTag.py](https://bitbucket.org/frostlab/actag/src/master/actag_detection/example_scripts/detect_AcTag.py) script in the [example_scripts](https://bitbucket.org/frostlab/actag/src/master/actag_detection/example_scripts/) folder gives an example of how to use the AcTag class to detect an AcTag. It also demonstrates how to parse the result and plot the information on the original image.
+The [detect_actag.py](https://bitbucket.org/frostlab/actag/src/master/actag_detection/example_scripts/detect_actag.py) script in the [example_scripts](https://bitbucket.org/frostlab/actag/src/master/actag_detection/example_scripts/) folder gives an example of how to use the AcTag class to detect an AcTag. It also demonstrates how to parse the result and plot the information on the original image.
 
 ### AcTag class parameters
 
@@ -82,7 +82,7 @@ Below are the parameters for the AcTag class:
 
 To detect an AcTag within a camera view, you'll first need to import your AcTag family into the [apriltag](https://github.com/AprilRobotics/apriltag) repository:
 
-1. Download the [apriltag](https://github.com/AprilRobotics/apriltag) repository and follow the installation instructions found in the [README.md](https://github.com/AprilRobotics/apriltag/blob/master/README.md).
+1. Download the [apriltag](https://github.com/AprilRobotics/apriltag) repository and follow the installation/build instructions found in the [README.md](https://github.com/AprilRobotics/apriltag/blob/master/README.md). NOTE: You may need to add ```sudo``` to some of the commands in order for them to work.
 2. Find the C files generated for your AcTag family. These are located in the [actag_files_for_apriltag](https://bitbucket.org/frostlab/actag/src/master/actag_families/actag_files_for_apriltag/) directory under a folder with your family's name.
 3. Copy the .c and .h files and save them in the main directory of the [apriltag](https://github.com/AprilRobotics/apriltag) repository.
 4. Find the [apriltag_pywrap.c](https://github.com/AprilRobotics/apriltag/blob/master/apriltag_pywrap.c) file in the [apriltag](https://github.com/AprilRobotics/apriltag) repository, and open it.
@@ -111,4 +111,8 @@ To detect an AcTag within a camera view, you'll first need to import your AcTag 
 8. Rebuild the [apriltag](https://github.com/AprilRobotics/apriltag) repository with the instructions found in their [README.md](https://github.com/AprilRobotics/apriltag/blob/master/README.md).
 
 Now that your AcTag is imported into the [apriltag](https://github.com/AprilRobotics/apriltag) repository, you are now ready to detect it.
-Take the raw camera output of your AcTag and convert the image to greyscale. Next, flip the colors of the image, which will make the AcTag a valid AprilTag. See the [apriltag](https://github.com/AprilRobotics/apriltag) repository for information on how to detect it.
+
+Take the raw camera output of your AcTag and convert the image to greyscale. Next, flip the colors of the image, which will make the AcTag a valid AprilTag. See the [AprilTag User Guide](https://github.com/AprilRobotics/apriltag/wiki/AprilTag-User-Guide) repository for information on how to use Python, C, Matlab, or Julia to detect it.
+
+### Example Script
+The [detect_actag_camera.py](https://bitbucket.org/frostlab/actag/src/master/actag_detection/example_scripts/detect_actag.py) script in the [example_scripts](https://bitbucket.org/frostlab/actag/src/master/actag_detection/example_scripts/) folder gives an example of how to use the apriltag class to detect an AcTag in Python.
