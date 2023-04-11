@@ -110,9 +110,7 @@ To detect an AcTag within a camera view, you'll first need to import your AcTag 
 
 8. Rebuild the [apriltag](https://github.com/AprilRobotics/apriltag) repository with the instructions found in their [README.md](https://github.com/AprilRobotics/apriltag/blob/master/README.md).
 
-Now that your AcTag is imported into the [apriltag](https://github.com/AprilRobotics/apriltag) repository, you are now ready to detect it.
-
-Take the raw camera output of your AcTag and convert the image to greyscale. Next, flip the colors of the image, which will make the AcTag a valid AprilTag. See the [AprilTag User Guide](https://github.com/AprilRobotics/apriltag/wiki/AprilTag-User-Guide) repository for information on how to use Python, C, Matlab, or Julia to detect it.
+Now that your AcTag family is imported into the [apriltag](https://github.com/AprilRobotics/apriltag) repository, you are ready to detect AcTags with the ```apriltag``` class. The ```apriltag``` class takes a camera image as input, and returns a list of all the detected tags. Before you give your camera image to the ```apriltag``` class, you'll need to convert the image to greyscale and invert it. This will make the AcTag a valid AprilTag. See the [AprilTag User Guide](https://github.com/AprilRobotics/apriltag/wiki/AprilTag-User-Guide) repository for information on how to call the ```apriltag``` class in Python, C, Matlab, or Julia.
 
 ### Example Script
-The [detect_actag_camera.py](https://bitbucket.org/frostlab/actag/src/master/actag_detection/example_scripts/detect_actag.py) script in the [example_scripts](https://bitbucket.org/frostlab/actag/src/master/actag_detection/example_scripts/) folder gives an example of how to use the apriltag class to detect an AcTag in Python.
+The [detect_actag_camera.py](https://bitbucket.org/frostlab/actag/src/master/actag_detection/example_scripts/detect_actag_camera.py) script in the [example_scripts](https://bitbucket.org/frostlab/actag/src/master/actag_detection/example_scripts/) folder gives an example of how to use the apriltag class to detect an AcTag in Python.
