@@ -1,4 +1,4 @@
-use pyo3::prelude::*;
+use pyo3::{prelude::*};
 use ndarray::prelude::*;
 
 // Declare all submodules here
@@ -24,52 +24,107 @@ impl SonarData {
 }
 
 #[pyclass]
-struct UserParams {
+struct AcTag {
     #[pyo3(get, set)]
     tag_family: String,
-    tag_size: f32,
-    horizontal_aperture: f32,
+    tag_size: f64,
+    horizontal_aperture: u64,
     vertical_aperture: f32,
-    min_range: f32,
-    max_range: f32,
+    min_range: f64,
+    max_range: f64,
+    cpus_for_multithreading: Option<usize>,
     median_filter_radius: u32,
     adaptive_threshold_radius: u32,
     adaptive_threshold_offset: f32,
     reject_contours: bool,
-    contour_area_tolerance: f32,
-    min_tag_dim_ratio: f32,
-    rng_seed: u64,
-    ratio_points_per_line: f32,
-    dist_for_inlier: f32,
-    required_inlier_percentages: f32,
-    desired_inlier_percentage: f32,
-    parallel_threshold: f32,
+    contour_area_tolerance: f64,
+    min_tag_dim_ratio: f64,
+    random_roll_vals: bool,
+    ratio_points_per_line: f64,
+    dist_for_inlier: f64,
+    required_inlier_percentage: f64,
+    desired_inlier_percentage: f64,
+    parallel_threshold: f64,
+    bit_corrections_allowed: u64,
 }
 
 #[pymethods]
-impl UserParams {
+impl AcTag {
     #[new]
-    fn new(tag_family: String, tag_size: f32, horizontal_aperture: f32, vertical_aperture: f32, min_range: f32, max_range: f32, median_filter_radius: u32, adaptive_threshold_radius: u32, adaptive_threshold_offset: f32, reject_contours: bool, contour_area_tolerance: f32, min_tag_dim_ratio: f32, rng_seed: u64, ratio_points_per_line: f32, dist_for_inlier: f32, required_inlier_percentages: f32, desired_inlier_percentage: f32, parallel_threshold: f32) -> Self {
-        UserParams {
+    fn new(tag_family: String, tag_size: f64, horizontal_aperture: u64, vertical_aperture: f32, min_range: f64, 
+           max_range: f64, cpus_for_multithreading: Option<usize>, median_filter_radius: u32, adaptive_threshold_radius: u32, 
+           adaptive_threshold_offset: f32, reject_contours: bool, contour_area_tolerance: f64, min_tag_dim_ratio: f64, 
+           random_roll_vals: bool, ratio_points_per_line: f64, dist_for_inlier: f64, required_inlier_percentage: f64, 
+           desired_inlier_percentage: f64, parallel_threshold: f64, bit_corrections_allowed: u64) -> Self {
+        AcTag {
             tag_family,
             tag_size,
             horizontal_aperture,
             vertical_aperture,
             min_range,
             max_range,
+            cpus_for_multithreading,
             median_filter_radius,
             adaptive_threshold_radius,
             adaptive_threshold_offset,
             reject_contours,
             contour_area_tolerance,
             min_tag_dim_ratio,
-            rng_seed,
+            random_roll_vals,
             ratio_points_per_line,
             dist_for_inlier,
-            required_inlier_percentages,
+            required_inlier_percentage,
             desired_inlier_percentage,
             parallel_threshold,
+            bit_corrections_allowed,
         }
+    }
+
+    fn run_detection(&self, data: Vec<Vec<i32>>) -> PyResult<Vec<Vec<f64>>> {
+
+        // Find the shape of the input image
+        let img_shape: (i64, i64) = (data.len().try_into().expect("Failed conversion from usize to i32."), 
+                                     data[0].len().try_into().expect("Failed conversion from usize to i32."));
+
+        // Filter the input image
+        let filtered: Vec<Vec<i32>> = filters::median_filter_multithread(data, 
+                                self.median_filter_radius.try_into().expect("Failed conversion from u32 to usize."),
+                            self.cpus_for_multithreading);
+        let filtered_duplicate = filtered.clone();
+
+        // Binarize the filtered data
+        let binarized: Vec<Vec<i32>> = filters::adaptive_threshold_multithread(filtered, 
+                                        self.adaptive_threshold_radius.try_into().expect("Failed conversion fromm u32 to usize."), self.adaptive_threshold_offset, 
+                                    self.cpus_for_multithreading);
+
+        // Find contours
+        let contours: Vec<Vec<usize>> = contours::border_follow_haig_1992(binarized, self.reject_contours, self.min_range, 
+                                        self.max_range, self.tag_size, self.horizontal_aperture as f64, self.contour_area_tolerance, 
+                                        self.min_tag_dim_ratio);
+
+        // Convert usize in each contour to i64
+        let contours_for_quads: Vec<Vec<i64>> = contours.iter().map(|contour| {
+            contour.iter().map(|&x| x.try_into().expect("Failed conversion from usize to i64.")).collect()
+        }).collect();
+                                     
+        // Fit quadrilaterals to contours
+        let quads: Vec<Vec<(i64, i64)>> = quad_fitting::fit_quadrilaterals_to_contours(contours_for_quads, 
+                                          img_shape, self.random_roll_vals, self.ratio_points_per_line, 
+                                          self.desired_inlier_percentage, self.required_inlier_percentage,
+                                          self.parallel_threshold, self.dist_for_inlier);
+
+        // Detect tags from the family
+        let detected_tags: Vec<Vec<u64>> = tag_detection::detect_tags_from_family(filtered_duplicate, quads, 
+                                            self.tag_family.clone(), self.bit_corrections_allowed, 
+                                                        self.horizontal_aperture, self.min_range, self.max_range);
+
+        // Get the range and azimuth locations for each tag
+        let detected_tags_range_azi: Vec<Vec<f64>> = tag_detection::convert_tag_detections_to_range_azi_locations(
+                                                            detected_tags, img_shape, self.min_range, self.max_range, 
+                                                            self.horizontal_aperture);
+
+        // Return the result
+        Ok(detected_tags_range_azi)
     }
 }
 
@@ -233,7 +288,9 @@ pub fn approx_poly(x: i32, y: i32, path: Vec<i32>, epsilon: f32) -> Vec<(i32, i3
 /// A Python module implemented in Rust.
 #[pymodule]
 fn actag(_py: Python, m: &PyModule) -> PyResult<()> {
+    // Add the SonarData and AcTag classes
     m.add_class::<SonarData>()?;
+    m.add_class::<AcTag>()?;
 
     // Add functions from lib.rs
     m.add_function(wrap_pyfunction!(flood_fill, m)?)?;

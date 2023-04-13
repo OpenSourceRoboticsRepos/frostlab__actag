@@ -40,6 +40,9 @@ Thumbs.db
 *.exe
 *.war
 
+# VsCode files
+.vscode/
+
 # Large media files
 *.mp4
 *.tiff

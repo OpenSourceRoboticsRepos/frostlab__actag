@@ -542,7 +542,7 @@ fn test_border_follow_haig_1992() {
 
     // Run the contour algorithm
     let result = actag::contours::border_follow_haig_1992(vec_test, 
-        true, 0.1, 1.5, 0.130628571428644, 60.0);
+        true, 0.1, 1.5, 0.130628571428644, 60.0, 0.2, 0.1);
 
     // Create vector with desired results
     let mut vec_desired = Vec::new();

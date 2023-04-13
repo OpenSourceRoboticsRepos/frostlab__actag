@@ -80,15 +80,25 @@ pub fn parse_apriltag_family(tag_family: String) -> Result<Vec<Vec<i32>>, String
                 repository. See the README.md in the \"tag_generation\" folder for information on generating a custom tagSonar \
                 AprilTag family for use with this algorithm.".to_string()) }
 
-    // Open the java file and read the contents
+    // Get the path to the AcTag crate
     // TODO: Fix the way the file is found and opened, right now depending on where you run the file from, this does or doesn't work
     let crate_location = env!("CARGO_MANIFEST_DIR");
     let path_char = match crate_location.contains("/") {
         true => "/",
         false => "\\"
     };
-    let path_str = format!("{}{}{}{}{}{}{}", crate_location, path_char, "apriltag_families", path_char, "T",  
-                                   tag_family.chars().skip(1).collect::<String>(), ".java");
+
+    // Find location of "actag_detection_rust" in the path
+    let actag_detection_rust_index = match crate_location.find("actag_detection_rust") {
+        Some(index) => index,
+        None => return Err("Could not find the actag_detection_rust crate.".to_string())
+    };
+
+    // Get a substring of the path that goes to the actag repository
+    let actag_location = crate_location.substring(0, actag_detection_rust_index);
+
+    let path_str = format!("{}{}{}{}{}{}{}", actag_location, "actag_families", path_char, "generated_families", path_char, 
+                                   tag_family.chars().collect::<String>(), ".java");
     let mut java_file = match File::open(path_str) {
         Ok(file) => file,
         Err(_) => return Err("Could not find the AprilTag family file. Please make sure the file is in the \
