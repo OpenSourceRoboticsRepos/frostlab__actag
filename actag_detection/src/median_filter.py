@@ -82,6 +82,9 @@ def median_filter_multiprocessed(img: np.ndarray, kernel_radius: int, num_proces
     # Combine the sub-images into a single image
     filtered_img = np.vstack(sub_filtered_images)
 
+    # Close the multiprocessing pool
+    pool.close()
+
     # Return the filtered image
     return filtered_img
 

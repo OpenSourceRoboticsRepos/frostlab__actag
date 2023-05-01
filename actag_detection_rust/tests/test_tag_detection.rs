@@ -3,45 +3,13 @@ use float_cmp::approx_eq;
 use nalgebra::{Matrix3, Matrix, Const, ArrayStorage};
 
 #[test]
-fn test_parse_apriltag_family() {
-	// ========== Test 1 ==========
-	// TODO - CURRENTLY MISSING - THIS TEST SHOULD VERIFY THAT THE RESULTING APRILTAG FAMILY PARSED IS 
-	// IDENTICAL TO WHAT WE EXPECT
-
-	
-	// ========== Test 2 ==========
-	// Run the function
-	let results = parse_apriltag_family("AcTagNothReal".to_string());
-
-	// Make sure it failed successfully
-	assert_eq!(results, Err("AprilTag family string is not valid. Please use a valid AprilTag family string.".to_string()));
-
-	// ========== Test 3 ==========
-	// Run the function
-	let results = parse_apriltag_family("AcTag25h10".to_string());
-
-	// Make sure it failed successfully
-	assert_eq!(results, Err("This AprilTag family doesn't meet specification for use with the sonar_fiducial_marker \
-			repository. See the README.md in the \"tag_generation\" folder for information on generating a custom tagSonar \
-			AprilTag family for use with this algorithm.".to_string()));
-
-	// ========== Test 4 ==========
-	// Run the function
-	let results = parse_apriltag_family("AcTag24h100".to_string());
-
-	// Make sure it failed successfully
-	assert_eq!(results, Err("Could not find the AprilTag family file. Please make sure the file is in the \
-			\"rust_library/apriltag_families\" directory and that the name is correct.".to_string()));
-}
-
-#[test]
 fn test_get_sonar_points() {
     // ========== Test 1 ==========
     // Define the point vector
     let points = Vec::from(vec![(153, 204), (118, 231), (130, 281), (166, 260)]);
 
     // Run the function
-    let results = get_sonar_points(&points, 531, 512, 60, 0.1, 1.5);
+    let results = get_sonar_points(&points, 531, 512, 60.0, 0.1, 1.5);
 
     // Define the expected result
     let expected = Vec::from(vec![(-0.11544075222037824, 1.0897516173817654), 
@@ -98,7 +66,7 @@ fn test_get_img_coords() {
 
     // Run the function
     let results = get_img_coords(homography, 24, 531, 512,
-                                      60, 0.1, 1.5);
+                                      60.0, 0.1, 1.5);
 
     // Define the expected result
     let expected = Vec::from(vec![
@@ -116,7 +84,7 @@ fn test_get_img_coords() {
 
     // Run the function
     let results = get_img_coords(homography, 24, 531, 512,
-                                      60, 0.1, 1.5);
+                                      60.0, 0.1, 1.5);
 
     // Define the expected result
     let expected = Vec::from(vec![
@@ -134,7 +102,7 @@ fn test_get_img_coords() {
 
     // Run the function
     let results = get_img_coords(homography, 24, 531, 512,
-                                      60, 0.1, 1.5);
+                                      60.0, 0.1, 1.5);
 
     // Define the expected result
     let expected = Vec::from(vec![
@@ -1529,7 +1497,7 @@ fn test_tag_detection() {
 	quads.push(Vec::from([(116, 230), (132, 280), (166, 253), (150, 199)]));
 
 	// Run the tag_detection function
-	let result = tag_detection(&filtered_img, quads, &tags_in_family, 4, 60, 0.1, 1.5, 24);
+	let result = tag_detection(&filtered_img, quads, &tags_in_family, 4, 60.0, 0.1, 1.5, 24);
 
 	// Define the expected result
     let mut expected = Vec::new();
@@ -1552,7 +1520,7 @@ fn test_detect_tags_from_family_panic() {
 	let bit_corrections_allowed = 5;
 
 	// Run the tag_detection function
-	detect_tags_from_family(filtered_img, quads, tag_family, bit_corrections_allowed, 60, 0.1, 5.0);
+	detect_tags_from_family(filtered_img, quads, tag_family, bit_corrections_allowed, 60.0, 0.1, 5.0);
 }
 
 #[test]
@@ -1568,7 +1536,7 @@ fn test_convert_tag_detections_to_range_azi_locations() {
 	// Define max and min sonar range, and horizontal azimuth
 	let min_range = 0.1;
 	let max_range = 5.0;
-	let horizontal_aperture = 60;
+	let horizontal_aperture = 60.0;
 
 	// Run the convert_tag_detections_to_range_azi_locations function
 	let mut result = convert_tag_detections_to_range_azi_locations(detected_tags, img_shape, min_range, max_range, horizontal_aperture);

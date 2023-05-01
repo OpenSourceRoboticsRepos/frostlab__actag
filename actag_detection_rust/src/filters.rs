@@ -7,12 +7,51 @@ use std::f64::consts::PI;
 use num::traits::checked_pow;
 use libm::exp;
 
+// This helper function pads a vector image according to the "edge" scheme
+fn pad_edge_vector(data: &Vec<Vec<i32>>, radius: usize) -> Vec<Vec<i32>> {
+    let mut padded_data = data.clone();
+
+    let first_val = padded_data[0].clone();
+    let last_val = padded_data[padded_data.len() - 1].clone();
+    for _i in 0..radius {
+        padded_data.insert(0, first_val.clone());
+        padded_data.push(last_val.clone());
+    }
+
+    for i in 0..padded_data.len() {
+        let first_val = padded_data[i][0];
+        let last_val = padded_data[i][padded_data[i].len() - 1];
+        for _j in 0..radius {
+            padded_data[i].insert(0, first_val);
+            padded_data[i].push(last_val);
+        }
+    }
+    padded_data
+}
+
+// This helper function does the opposite of pad_edge_vector()
+fn unpad_edge_vector(filtered_vec: &Vec<Vec<i32>>, radius: usize) -> Vec<Vec<i32>> {
+    let mut result = Vec::new();
+    for i in radius..(filtered_vec.len()-radius) {
+        let mut result_row = Vec::new();
+        for j in radius..(filtered_vec[0].len()-radius) {
+            result_row.push(filtered_vec[i][j])
+        }
+        result.push(result_row);
+    }
+    result
+}
+
 // Apply a median filter to the input 2d data array (image) using an input radius
 #[pyfunction]
 pub fn median_filter(data: Vec<Vec<i32>>, radius: usize) -> Vec<Vec<i32>> {
-    // Initialize input array and output array
-    let arr = crate::vec2_to_arr2_i32(data);
+    // Pad the input data with the shape of radius
+    let padded_data = pad_edge_vector(&data, radius);
+
+    // Initialize input array and output array for the median filter
+    let arr = crate::vec2_to_arr2_i32(padded_data);
     let mut filtered = ndarray::Array2::zeros((arr.shape()[0], arr.shape()[1]));
+
     // Iterate through each pixel
     for i in 0..arr.shape()[0] {
         for j in 0..arr.shape()[1] {
@@ -33,7 +72,10 @@ pub fn median_filter(data: Vec<Vec<i32>>, radius: usize) -> Vec<Vec<i32>> {
             filtered[[i, j]] = median as i32;
         }
     }
-    crate::arr2_to_vec2_i32(filtered)
+    let filtered_vec = crate::arr2_to_vec2_i32(filtered);
+
+    // Crop the image to remove the outer padding used for the filter
+    unpad_edge_vector(&filtered_vec, radius)
 }
 
 /// This function implements a median filter in order to remove noise from the image.
@@ -55,9 +97,11 @@ pub fn median_filter(data: Vec<Vec<i32>>, radius: usize) -> Vec<Vec<i32>> {
 /// Returns: 2d Vector - the filtered
 #[pyfunction]
 pub fn median_filter_multithread(data: Vec<Vec<i32>>, radius: usize, cpu_option: Option<usize>) -> Vec<Vec<i32>> {
+    // Pad the input data with the shape of radius
+    let padded_data = pad_edge_vector(&data, radius);
 
     // Initialize input array and output array
-    let arr = crate::vec2_to_arr2_i32(data);
+    let arr = crate::vec2_to_arr2_i32(padded_data);
     let mut filtered = ndarray::Array2::zeros((arr.shape()[0], arr.shape()[1]));
 
     // Get available cpus
@@ -108,7 +152,10 @@ pub fn median_filter_multithread(data: Vec<Vec<i32>>, radius: usize, cpu_option:
     }).unwrap();
 
     // Return the filtered image
-    crate::arr2_to_vec2_i32(filtered)
+    let filtered_vec = crate::arr2_to_vec2_i32(filtered);
+
+    // Crop the image to remove the outer padding used for the filter
+    unpad_edge_vector(&filtered_vec, radius)
 }
 
 // Binarize the input 2d data array (image) using an adaptive threshold of input radius, and optional offset
@@ -161,7 +208,7 @@ pub fn adaptive_threshold(data: Vec<Vec<i32>>, radius: usize, offset: f32) -> Ve
 ///
 /// Returns: 2d Vector - the thresholded image
 #[pyfunction]
-pub fn adaptive_threshold_multithread(data: Vec<Vec<i32>>, radius: usize, offset: f32, cpu_option: Option<usize>) -> Vec<Vec<i32>> {
+pub fn adaptive_threshold_multithread(data: Vec<Vec<i32>>, radius: usize, offset: f64, cpu_option: Option<usize>) -> Vec<Vec<i32>> {
 
     // Initialize input and output arrays
     let arr: ArrayBase<OwnedRepr<i32>, Dim<[usize; 2]>> = crate::vec2_to_arr2_i32(data);
@@ -201,9 +248,9 @@ pub fn adaptive_threshold_multithread(data: Vec<Vec<i32>>, radius: usize, offset
                         let window = arr_ref.slice(s![r1..=r2, c1..=c2]);
                         let window_1d: Vec<&i32> = window.iter().collect();
                         // Threshold is the mean of the window's extrema, including the offset
-                        let threshold = ((*window_1d.iter().min().unwrap() + *window_1d.iter().max().unwrap()) as f32 / 2.) - offset;
+                        let threshold = ((*window_1d.iter().min().unwrap() + *window_1d.iter().max().unwrap()) as f64 / 2.) - offset;
                         // Assign the output to a 0 or 1, if it is below or above the threshold, respectively
-                        band[[i, j]] = match arr_ref[[(i+(k*rows_per_thread)), j]] as f32 >= threshold {
+                        band[[i, j]] = match arr_ref[[(i+(k*rows_per_thread)), j]] as f64 >= threshold {
                             true => 1,
                             false => 0
                         };

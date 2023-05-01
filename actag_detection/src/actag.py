@@ -18,7 +18,6 @@ class AcTag:
                  min_range: float,
                  max_range: float,
                  horizontal_aperture: float,
-                 vertical_aperture: float,
                  tag_family: str,
                  tag_size: float,
                  median_filter_kernel_radius: int,
@@ -39,7 +38,7 @@ class AcTag:
                  quads_parallel_threshold: float = 0.9,
                  decoding_num_bit_corrections: int = 4
                  ) -> None:
-        self.sonar_parameters = SonarParams(min_range, max_range, horizontal_aperture, vertical_aperture)
+        self.sonar_parameters = SonarParams(min_range, max_range, horizontal_aperture)
         self.actag_parameters = AcTagParams(tag_family, tag_size)
         self.median_filter_kernel_radius = median_filter_kernel_radius
         self.adaptive_threshold_kernel_radius = adaptive_threshold_kernel_radius

@@ -19,7 +19,7 @@ def main():
                      adaptive_threshold_offset=1)
     
     # Detect tags in the image
-    detected_tags = detector.visualize_detection(my_sonar_image)
+    detected_tags = detector.run_detection(my_sonar_image)
 
     # Parse and print results
     num_detected_tags = len(detected_tags)

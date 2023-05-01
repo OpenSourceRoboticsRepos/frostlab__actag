@@ -32,6 +32,7 @@ use itertools_num::linspace;
 ///
 /// Returns: Vec<Vec<i32>> - The vector containing all of the image contours.
 /// '''
+/// img: np.ndarray, 
 #[pyfunction]
 pub fn border_follow_haig_1992(img: Vec<Vec<i32>>, reject_contours: bool, min_range: f64, max_range: f64,
                         tag_size: f64, horizontal_aperture: f64, contour_area_tolerance: f64, min_tag_dim_ratio: f64) -> Vec<Vec<usize>> {

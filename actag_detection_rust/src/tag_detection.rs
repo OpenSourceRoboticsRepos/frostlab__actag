@@ -1,7 +1,9 @@
 use std::{ops::Mul, fs::File, io::Read};
 use nalgebra::{linalg::SVD, Matrix, Const, ArrayStorage, matrix, Matrix3xX};
 use substring::Substring;
+
 use pyo3::prelude::*;
+use pyo3::exceptions::{PyException, PyValueError, PyFileNotFoundError};
 
 /// '''
 /// Takes a char value and returns the a vector with the corresponding
@@ -49,21 +51,27 @@ fn to_binary(c: char) -> Vec<i32> {
 /// Returns: Vec<Vec<i32>> - all of the tag in the family (as their data bits), including
 ///                          rotations and reversals
 /// '''
-
-pub fn parse_apriltag_family(tag_family: String) -> Result<Vec<Vec<i32>>, String> {
+#[pyfunction]
+pub fn parse_apriltag_family(tag_family: String) -> PyResult<Vec<Vec<i32>>> {
     // ===== Make sure the tag_family is valid for sonar_fiducial_marker detection =====
 
     // Make sure there are only ascii character in our string
     if !tag_family.as_bytes().is_ascii() {
-        return Err("AprilTag family string is not ASCII. Please use ASCII characters only.".to_string());
+        return Err(PyException::new_err("AprilTag family string is not ASCII. Please use ASCII characters only.".to_string()));
+    }
+
+    // Make sure the string starts with AcTag
+    let mut tag_family_chars: Vec<char> = tag_family.chars().collect();
+    let family_name = tag_family_chars.iter().take(5).collect::<String>();
+    if family_name != "AcTag" {
+        return Err(PyValueError::new_err("AcTag family must be in the format 'AcTag<#data_bits>h<#hamming_dist>', eg. AcTag24h8".to_string()));
     }
 
     // Parse the number of data bits in each tag
-    let mut tag_family_chars: Vec<char> = tag_family.chars().collect();
     while !tag_family_chars[0].is_digit(10) {
         tag_family_chars.remove(0);
         if tag_family_chars.len() == 0 {
-            return Err("AprilTag family string is not valid. Please use a valid AprilTag family string.".to_string());
+            return Err(PyValueError::new_err("AcTag family must be in the format 'AcTag<#data_bits>h<#hamming_dist>', eg. AcTag24h8".to_string()));
         }
     }
     let mut h_index = 0;
@@ -73,12 +81,21 @@ pub fn parse_apriltag_family(tag_family: String) -> Result<Vec<Vec<i32>>, String
             break;
         }
     }
-    let tag_data_bits = tag_family_chars.iter().take(h_index).collect::<String>().parse::<u64>().unwrap();
+    let tag_data_bits = match tag_family_chars.iter().take(h_index).collect::<String>().parse::<u64>() {
+        Ok(num) => num,
+        Err(_) => return Err(PyValueError::new_err("AcTag family must be in the format 'AcTag<#data_bits>h<#hamming_dist>', eg. AcTag24h8".to_string()))
+    };
+
+    // Parse the hamming distance (to make sure it is valid)
+    match tag_family_chars.iter().skip(h_index + 1).collect::<String>().parse::<u64>() {
+        Ok(num) => num,
+        Err(_) => return Err(PyValueError::new_err("AcTag family must be in the format 'AcTag<#data_bits>h<#hamming_dist>', eg. AcTag24h8".to_string()))
+    };
 
     // Check that the number of data bits is divisible by 4
-    if tag_data_bits % 4 != 0 { return Err("This AprilTag family doesn't meet specification for use with the sonar_fiducial_marker \
-                repository. See the README.md in the \"tag_generation\" folder for information on generating a custom tagSonar \
-                AprilTag family for use with this algorithm.".to_string()) }
+    if tag_data_bits % 4 != 0 { return Err(PyValueError::new_err("This AcTag family doesn't meet specification for use with the actag repository. Please refer to the README in the actag_families folder and make sure that you generate a family with the AcTag family generator.".to_string())) }
+
+    // ===== AcTag family is valid, so start parsing the data =====
 
     // Get the path to the AcTag crate
     // TODO: Fix the way the file is found and opened, right now depending on where you run the file from, this does or doesn't work
@@ -91,7 +108,7 @@ pub fn parse_apriltag_family(tag_family: String) -> Result<Vec<Vec<i32>>, String
     // Find location of "actag_detection_rust" in the path
     let actag_detection_rust_index = match crate_location.find("actag_detection_rust") {
         Some(index) => index,
-        None => return Err("Could not find the actag_detection_rust crate.".to_string())
+        None => return Err(PyException::new_err("Could not find the actag_detection_rust crate.".to_string()))
     };
 
     // Get a substring of the path that goes to the actag repository
@@ -99,54 +116,19 @@ pub fn parse_apriltag_family(tag_family: String) -> Result<Vec<Vec<i32>>, String
 
     let path_str = format!("{}{}{}{}{}{}{}", actag_location, "actag_families", path_char, "generated_families", path_char, 
                                    tag_family.chars().collect::<String>(), ".java");
+    let path_str_clone = path_str.clone();
     let mut java_file = match File::open(path_str) {
         Ok(file) => file,
-        Err(_) => return Err("Could not find the AprilTag family file. Please make sure the file is in the \
-                              \"rust_library/apriltag_families\" directory and that the name is correct.".to_string())
+        Err(_) => return Err(PyFileNotFoundError::new_err(format!("{}{}{}", "No such file or directory: '", path_str_clone, "'. Please refer to the README in the actag_families folder for information on how to generate this AcTag family.".to_string())))
     };
     let mut java_file_str = String::new();
     match java_file.read_to_string(&mut java_file_str) {
         Ok(_) => (),
-        Err(_) => return Err("Could not read the AprilTag family file.".to_string())
+        Err(_) => return Err(PyException::new_err("Could not read the AprilTag family file.".to_string()))
     };
 
     // Close the java file
     drop(java_file);
-
-    // Find the construction string
-    let mut char_index = java_file_str.chars().position(|c| c == '\"').unwrap();
-    let mut construction_str = java_file_str.chars().skip(char_index).collect::<String>();
-    char_index = construction_str.chars().position(|c| c == ',').unwrap();
-    construction_str = construction_str.chars().skip(char_index + 3).collect::<String>();
-    char_index = construction_str.chars().position(|c| c == '"').unwrap();
-    construction_str = construction_str.chars().take(char_index).collect::<String>();
-    
-    // Convert construction string to array
-    let construction_arr = construction_str.chars().collect::<Vec<char>>();
-    let tag_pixels_per_side = (construction_str.len() as f64).sqrt() as u64;
-
-    // Check to make sure construction array is valid
-    let mut expected_bit;
-    for i in 0..tag_pixels_per_side {
-        for j in 0..tag_pixels_per_side {
-            // Find out the bit that we expect there
-            if i == 0 || j == 0 || i == (tag_pixels_per_side - 1) || j == (tag_pixels_per_side - 1) {
-                expected_bit = 'd';
-            } else if i == 1 || j == 1 || i == (tag_pixels_per_side - 2) || j == (tag_pixels_per_side - 2) {
-                expected_bit = 'b';
-            } else {
-                expected_bit = 'w';
-            }
-            // Make sure this bit matches that bit
-            if expected_bit != construction_arr[(i*tag_pixels_per_side + j) as usize] {
-                return Err("This AprilTag family doesn't meet specification for use with the sonar_fiducial_marker repository. \
-                            See the README.md in the \"tag_generation\" folder for information on generating a custom tagSonar \
-                            AprilTag family for use with this algorithm.".to_string())
-            }
-        }
-    }
-
-    // ===== AprilTag family is valid, so start parsing the data =====
 
     // Parse the number of tags within the family
     let mut new_long_str = java_file_str.substring(java_file_str.find("= new long[").unwrap() + 11, 
@@ -216,7 +198,7 @@ pub fn parse_apriltag_family(tag_family: String) -> Result<Vec<Vec<i32>>, String
 }
 
 // Helper function that makes a thetas vector (like linspace in python)
-fn make_thetas_vector(fov_degrees: u64, num_angles: u64) -> Vec<f64> {
+fn make_thetas_vector(fov_degrees: f64, num_angles: u64) -> Vec<f64> {
     // Initialize theta angles
     let min_theta = -(fov_degrees as f64) / 2.0;
     let max_theta = fov_degrees as f64 / 2.0;
@@ -262,7 +244,7 @@ fn make_ranges_vector(num_ranges: u64, min_range: f64, max_range: f64) -> Vec<f6
 /// Returns: Vec<(f64, f64)> - The sonar points that correspond to the quad points
 /// '''
 pub fn get_sonar_points(points: &Vec<(i64, i64)>, num_ranges: u64, num_angles: u64,
-                        fov_degrees: u64, min_range: f64, max_range: f64) -> Vec<(f64, f64)> {
+                        fov_degrees: f64, min_range: f64, max_range: f64) -> Vec<(f64, f64)> {
     // Get the thetas and ranges vectors
     let thetas = make_thetas_vector(fov_degrees, num_angles);
     let ranges = make_ranges_vector(num_ranges, min_range, max_range);
@@ -328,7 +310,7 @@ pub fn get_homography(sonar_pts: Vec<(f64, f64)>, data_bits: u64) -> Matrix<f64,
 /// Returns: Vec<(f64, f64)> - img coords of the tag data bits
 /// '''
 pub fn get_img_coords(homography: Matrix<f64, Const<3>, Const<3>, ArrayStorage<f64, 3, 3>>, data_bits: u64, 
-                      num_ranges: u64, num_angles: u64, fov_degrees: u64, min_range: f64, max_range: f64) -> Vec<(u64, u64)> {
+                      num_ranges: u64, num_angles: u64, fov_degrees: f64, min_range: f64, max_range: f64) -> Vec<(u64, u64)> {
     let tag_dim = (data_bits + 4) / 4;
     let mut tag_points = Matrix3xX::from_element(data_bits as usize, 1.0);
     let mut col_idx = 0;
@@ -569,7 +551,7 @@ pub fn decode_tag(filtered_img: &Vec<Vec<i32>>, mut corner_points: Vec<(i64, i64
 ///                          followed by the second, third and fourth points in the same way.
 /// '''
 pub fn tag_detection(filtered_img: &Vec<Vec<i32>>, quads: Vec<Vec<(i64, i64)>>, 
-                     tags_in_family: &Vec<Vec<i32>>, bit_corrections_allowed: u64, horizontal_aperture: u64, 
+                     tags_in_family: &Vec<Vec<i32>>, bit_corrections_allowed: u64, horizontal_aperture: f64, 
                      min_range: f64, max_range: f64, data_bits: u64) -> Vec<Vec<u64>> {
     // For each quad, try to decode a tag
     let mut decoded_tags = Vec::new();
@@ -611,7 +593,7 @@ pub fn tag_detection(filtered_img: &Vec<Vec<i32>>, quads: Vec<Vec<(i64, i64)>>,
 /// '''
 #[pyfunction]
 pub fn detect_tags_from_family(filtered_img: Vec<Vec<i32>>, quads: Vec<Vec<(i64, i64)>>, tag_family: String, 
-                               bit_corrections_allowed: u64, horizontal_aperture: u64, min_range: f64, 
+                               bit_corrections_allowed: u64, horizontal_aperture: f64, min_range: f64, 
                                max_range: f64) -> Vec<Vec<u64>> {   
 
     // Get LUT for the tags in the family
@@ -669,7 +651,7 @@ pub fn detect_tags_from_family(filtered_img: Vec<Vec<i32>>, quads: Vec<Vec<(i64,
 /// '''
 #[pyfunction]
 pub fn convert_tag_detections_to_range_azi_locations(detected_tags: Vec<Vec<u64>>, img_shape: (i64, i64), 
-                                                     min_range: f64, max_range: f64, horizontal_aperture: u64) -> Vec<Vec<f64>> {
+                                                     min_range: f64, max_range: f64, horizontal_aperture: f64) -> Vec<Vec<f64>> {
     // Extract number of rows and columns
     let range_bins = img_shape.0;
     let azi_bins = img_shape.1;
@@ -695,8 +677,8 @@ pub fn convert_tag_detections_to_range_azi_locations(detected_tags: Vec<Vec<u64>
         // For each corner, find azimuth
         for j in 0..4 {
             let y_val = detected_tags[i][(2*j)+2];
-            let step: f64 = (horizontal_aperture as f64) / (azi_bins as f64);
-            let azimuth: f64 = (((horizontal_aperture / 2) as f64) - (step / 2.0)) - ((y_val as f64) * step);
+            let step: f64 = horizontal_aperture / (azi_bins as f64);
+            let azimuth: f64 = ((horizontal_aperture / 2.0) - (step / 2.0)) - ((y_val as f64) * step);
             tag_converted.push(azimuth);
         }
 

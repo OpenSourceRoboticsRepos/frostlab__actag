@@ -10,7 +10,6 @@ crate-type = ["cdylib", "lib"]
 
 [dependencies]
 ndarray = "0.15.4"
-pyo3 = { version = "0.16.5", features = ["extension-module", "abi3-py37"] }
 num = "0.4"
 libm = "0.1.4"
 geo = "0.22.1"
@@ -30,3 +29,11 @@ criterion = "0.3"
 [[bench]]
 name = "my_benchmark"
 harness = false
+
+[dependencies.pyo3]
+version = "0.16.5"
+
+[features]
+abi3-py37 = ["pyo3/abi3-py37"]
+extension-module = ["pyo3/extension-module"]
+default = ["extension-module"]
