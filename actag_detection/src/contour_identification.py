@@ -1,7 +1,11 @@
 import numpy as np
+import sys
 
-import sonar_parameters as sprm
-import tag_parameters as tprm
+path_to_actag_detection_src = __file__[:__file__.find("/actag.py")+1]
+sys.path.append(path_to_actag_detection_src)
+
+import src.sonar_parameters as sprm
+import src.tag_parameters as tprm
 
 def get_contours(img: np.ndarray, 
                  sonar_params: sprm.SonarParams,
@@ -81,7 +85,6 @@ def get_contours(img: np.ndarray,
                     searchable_img, contour_chain, pixels_in_contour, extrema = trace_contour(processing_img, 
                                                                                      searchable_img, i, j, 
                                                                                      eight_connected_neighbors)
-                    
                     # Determine if the contour is added to our list or not
                     rmin, rmax, cmin, cmax = extrema
                     if reject_by_tag_size or reject_by_area:

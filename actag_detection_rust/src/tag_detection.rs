@@ -438,10 +438,10 @@ pub fn decode_tag(filtered_img: &Vec<Vec<i32>>, mut corner_points: Vec<(i64, i64
     let mut total_pixel_count = 0;
     for i in 0..(data_bit_cords.len()) {
         // For each pixel in the data bit neighborhood
-        for r in (data_bit_cords[i].0 - radii[i])..(data_bit_cords[i].0 + radii[i] + 1) {
-            for c in (data_bit_cords[i].1 - radii[i])..(data_bit_cords[i].1 + radii[i] + 1) {
+        for r in ((data_bit_cords[i].0 as i64) - (radii[i] as i64))..((data_bit_cords[i].0 as i64) + (radii[i] as i64) + 1) {
+            for c in ((data_bit_cords[i].1 as i64) - (radii[i] as i64))..((data_bit_cords[i].1 as i64) + (radii[i] as i64) + 1) {
                 // If the pixel is in the image
-                if r < (rows  as u64) && c < (cols  as u64) {
+                if r < (rows as i64) && r >= 0 && c < (cols as i64) && c >= 0{
                     // Add the pixel value to the mean value
                     total_value += filtered_img[r as usize][c as usize];
                     total_pixel_count += 1;
@@ -458,10 +458,10 @@ pub fn decode_tag(filtered_img: &Vec<Vec<i32>>, mut corner_points: Vec<(i64, i64
         let mut total_pixel_count_bit = 0;
 
         // For each pixel in the data bit neighborhood
-        for r in (data_bit_cords[i].0 - radii[i])..(data_bit_cords[i].0 + radii[i] + 1) {
-            for c in (data_bit_cords[i].1 - radii[i])..(data_bit_cords[i].1 + radii[i] + 1) {
+        for r in (data_bit_cords[i].0 as i64- radii[i] as i64)..(data_bit_cords[i].0 as i64 + radii[i] as i64 + 1) {
+            for c in (data_bit_cords[i].1 as i64 - radii[i] as i64)..(data_bit_cords[i].1 as i64 + radii[i] as i64 + 1) {
                 // If the pixel is in the image
-                if r < (rows  as u64) && c < (cols as u64) {
+                if r < (rows as i64) && r >= 0 && c < (cols as i64) && c >= 0 {
                     // Add the pixel value to the mean value
                     total_value_bit += filtered_img[r as usize][c as usize];
                     total_pixel_count_bit += 1;
@@ -544,6 +544,10 @@ pub fn decode_tag(filtered_img: &Vec<Vec<i32>>, mut corner_points: Vec<(i64, i64
 ///                             rotations and reversals
 ///            bit_corrections_allowed - the maximum number of data bit errors to correct
 ///                                 when decoding tags
+///            horizontal_aperture - the horizontal aperture of the sonar in radians
+///            min_range - the minimum range of the sonar
+///            max_range - the maximum range of the sonar
+///            data_bits - the number of data bits in the tag
 ///
 /// Returns: Vec<Vec<u64>> - A vector that contains the decoded tags. Each tag is a vector, with
 ///                          the first element being the tag_id, followed by the row value of the 
@@ -551,8 +555,11 @@ pub fn decode_tag(filtered_img: &Vec<Vec<i32>>, mut corner_points: Vec<(i64, i64
 ///                          followed by the second, third and fourth points in the same way.
 /// '''
 pub fn tag_detection(filtered_img: &Vec<Vec<i32>>, quads: Vec<Vec<(i64, i64)>>, 
-                     tags_in_family: &Vec<Vec<i32>>, bit_corrections_allowed: u64, horizontal_aperture: f64, 
+                     tags_in_family: &Vec<Vec<i32>>, bit_corrections_allowed: u64, mut horizontal_aperture: f64, 
                      min_range: f64, max_range: f64, data_bits: u64) -> Vec<Vec<u64>> {
+    // Convert horizontal aperture to degrees
+    horizontal_aperture = horizontal_aperture.to_degrees();
+
     // For each quad, try to decode a tag
     let mut decoded_tags = Vec::new();
     for (_i, quad) in quads.into_iter().enumerate() {
@@ -581,7 +588,7 @@ pub fn tag_detection(filtered_img: &Vec<Vec<i32>>, quads: Vec<Vec<(i64, i64)>>,
 ///            tag_family - name of the AprilTag family to look for in the sonar imagery
 ///            bit_corrections_allowed - the maximum number of data bit errors to correct
 ///                                      when decoding tags
-///            horizontal_aperture - the horizontal aperture of the sonar
+///            horizontal_aperture - the horizontal aperture of the sonar in radians
 ///            min_range - the minimum range of the sonar
 ///            max_range - the maximum range of the sonar
 ///
@@ -642,7 +649,7 @@ pub fn detect_tags_from_family(filtered_img: Vec<Vec<i32>>, quads: Vec<Vec<(i64,
 ///            img_shape - the shape of the image in (rows, cols) format.
 ///            min_range - the minimum range setting of the sonar.
 ///            max_range - the maximum range setting of the sonar.
-///            horizontal_aperture - the horizontal aperture of the sonar
+///            horizontal_aperture - the horizontal aperture of the sonar in radians.
 ///
 /// Returns: Vec<Vec<u64>> - A vector that contains the decoded tags. Each tag is a vector, with
 ///                          the first element being the tag_id, followed by the range values of the 
@@ -651,7 +658,10 @@ pub fn detect_tags_from_family(filtered_img: Vec<Vec<i32>>, quads: Vec<Vec<(i64,
 /// '''
 #[pyfunction]
 pub fn convert_tag_detections_to_range_azi_locations(detected_tags: Vec<Vec<u64>>, img_shape: (i64, i64), 
-                                                     min_range: f64, max_range: f64, horizontal_aperture: f64) -> Vec<Vec<f64>> {
+                                                     min_range: f64, max_range: f64, mut horizontal_aperture: f64) -> Vec<Vec<f64>> {
+    // Convert horizontal_aperture to degrees
+    horizontal_aperture = horizontal_aperture.to_degrees();
+    
     // Extract number of rows and columns
     let range_bins = img_shape.0;
     let azi_bins = img_shape.1;
@@ -679,7 +689,7 @@ pub fn convert_tag_detections_to_range_azi_locations(detected_tags: Vec<Vec<u64>
             let y_val = detected_tags[i][(2*j)+2];
             let step: f64 = horizontal_aperture / (azi_bins as f64);
             let azimuth: f64 = ((horizontal_aperture / 2.0) - (step / 2.0)) - ((y_val as f64) * step);
-            tag_converted.push(azimuth);
+            tag_converted.push(azimuth.to_radians());
         }
 
         // Add the result to the list_tags_converted vector

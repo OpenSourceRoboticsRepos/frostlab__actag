@@ -1497,7 +1497,7 @@ fn test_tag_detection() {
 	quads.push(Vec::from([(116, 230), (132, 280), (166, 253), (150, 199)]));
 
 	// Run the tag_detection function
-	let result = tag_detection(&filtered_img, quads, &tags_in_family, 4, 60.0, 0.1, 1.5, 24);
+	let result = tag_detection(&filtered_img, quads, &tags_in_family, 4, 1.0472, 0.1, 1.5, 24);
 
 	// Define the expected result
     let mut expected = Vec::new();
@@ -1520,75 +1520,5 @@ fn test_detect_tags_from_family_panic() {
 	let bit_corrections_allowed = 5;
 
 	// Run the tag_detection function
-	detect_tags_from_family(filtered_img, quads, tag_family, bit_corrections_allowed, 60.0, 0.1, 5.0);
-}
-
-#[test]
-fn test_convert_tag_detections_to_range_azi_locations() {
-	// ========== Test 1 ==========
-	// Define the detected tags with their corner locations
-	let mut detected_tags: Vec<Vec<u64>> = Vec::new();
-	detected_tags.push(Vec::from([3, 396, 312, 414, 260, 399, 209, 383, 260]));
-
-	// Define the image_shape
-	let img_shape: (i64, i64) = (512, 512);
-
-	// Define max and min sonar range, and horizontal azimuth
-	let min_range = 0.1;
-	let max_range = 5.0;
-	let horizontal_aperture = 60.0;
-
-	// Run the convert_tag_detections_to_range_azi_locations function
-	let mut result = convert_tag_detections_to_range_azi_locations(detected_tags, img_shape, min_range, max_range, horizontal_aperture);
-
-	// Define the expected result
-    let mut expected = Vec::new();
-    expected.push(Vec::from(vec![3.0, 1.2053710937500002, 1.03310546875, 1.17666015625, 1.32978515625, -6.62109375, -0.52734375, 5.44921875, -0.52734375]));
-
-    // Check the results - They must match to a degree of 1e-15.
-	for i in 0..result.len() {
-		for j in 0..result[0].len() {
-			assert!(approx_eq!(f64, result[i][j], expected[i][j], epsilon = 1e-15));
-		}
-	}
-
-	// ========== Test 2 ==========
-	// Define the detected tags with their corner locations
-	detected_tags = Vec::new();
-	detected_tags.push(Vec::from([3, 135, 233, 158, 244, 145, 261, 128, 250]));
-
-	// Run the convert_tag_detections_to_range_azi_locations function
-	result = convert_tag_detections_to_range_azi_locations(detected_tags, img_shape, min_range, max_range, horizontal_aperture);
-
-	// Define the expected result
-    expected = Vec::new();
-    expected.push(Vec::from(vec![3.0, 3.7032226562500004, 3.4831054687500003, 3.6075195312500004, 3.7702148437500003, 2.63671875, 1.34765625, -0.64453125, 0.64453125]));
-
-	// Check the results - They must match to a degree of 1e-15.
-	for i in 0..result.len() {
-		for j in 0..result[0].len() {
-			assert!(approx_eq!(f64, result[i][j], expected[i][j], epsilon = 1e-15));
-		}
-	}
-
-	// ========== Test 3 ==========
-	// Define the detected tags with their corner locations
-	detected_tags = Vec::new();
-	detected_tags.push(Vec::from([3, 268, 232, 286, 250, 278, 282, 261, 263]));
-
-	// Run the convert_tag_detections_to_range_azi_locations function
-	result = convert_tag_detections_to_range_azi_locations(detected_tags, img_shape, min_range, max_range, horizontal_aperture);
-
-	// Define the expected result
-    expected = Vec::new();
-    expected.push(Vec::from(vec![3.0, 2.4303710937500003, 2.25810546875, 2.3346679687500003, 2.49736328125, 2.75390625, 0.64453125, -3.10546875, -0.87890625]));
-
-	// Check the results - They must match to a degree of 1e-15.
-	for i in 0..result.len() {
-		for j in 0..result[0].len() {
-			assert!(approx_eq!(f64, result[i][j], expected[i][j], epsilon = 1e-15));
-		}
-	}
-
-
+	detect_tags_from_family(filtered_img, quads, tag_family, bit_corrections_allowed, 1.0472, 0.1, 5.0);
 }

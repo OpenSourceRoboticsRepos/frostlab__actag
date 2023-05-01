@@ -363,7 +363,7 @@ fn actag(_py: Python, m: &PyModule) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(filters::bilateral_filter_multithread, m)?)?;
 
     // Add functions from the contours module
-    m.add_function(wrap_pyfunction!(contours::border_follow_haig_1992, m)?)?;
+    m.add_function(wrap_pyfunction!(contours::get_contours, m)?)?;
     m.add_function(wrap_pyfunction!(contours::plot_contours, m)?)?;
 
     // Add functions from the quad_fitting module
