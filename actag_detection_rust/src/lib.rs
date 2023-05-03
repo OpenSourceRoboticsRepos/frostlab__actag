@@ -367,6 +367,9 @@ fn actag(_py: Python, m: &PyModule) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(contours::plot_contours, m)?)?;
 
     // Add functions from the quad_fitting module
+    m.add_function(wrap_pyfunction!(quad_fitting::get_intersection_of_lines, m)?)?;
+    m.add_function(wrap_pyfunction!(quad_fitting::least_squares_line_fit_python_wrap, m)?)?;
+    m.add_function(wrap_pyfunction!(quad_fitting::get_random_point_and_fit_line_python_wrap, m)?)?;
     m.add_function(wrap_pyfunction!(quad_fitting::fit_quadrilaterals_to_contours, m)?)?;
 
     // Add functions from the tag_detection module

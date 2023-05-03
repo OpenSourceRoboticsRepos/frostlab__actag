@@ -1,8 +1,11 @@
-// use indicatif::{ProgressBar, ProgressStyle};
 use pyo3::prelude::*;
 use ndarray;
-use rand::prelude::*;
+use randomkit::{Rng, Sample}; // randomkit is approximately equivalent to Numpy's numpy.random module
+use randomkit::dist::Uniform;
 use nalgebra::{self as na, OMatrix, OVector, U2};
+use pyo3::exceptions::{PyValueError};
+use rug::float::Round;
+use rug::Float;
 
 /// '''
 /// This function finds the intersection of two lines. As parameters, it must
@@ -16,7 +19,8 @@ use nalgebra::{self as na, OMatrix, OVector, U2};
 ///
 /// Returns: (i32, i32) - A tuple with the x and y coordinates of the intersection
 /// '''
-pub fn get_intersection_of_lines(line_1: (f64, f64), line_2: (f64, f64), line_1_row: bool, line_2_row: bool) -> (i64, i64) {
+#[pyfunction]
+pub fn get_intersection_of_lines(line_1: (f64, f64), line_2: (f64, f64), line_1_row: bool, line_2_row: bool) -> PyResult<(i64, i64)> {
     // Initalize variables
     let row;
     let column;
@@ -28,7 +32,7 @@ pub fn get_intersection_of_lines(line_1: (f64, f64), line_2: (f64, f64), line_1_
     // Check if there is no intersection point or infinite. If so, then quad detection should
     // fail, so return an itersection point outside the bounds of the image.
     if slope_1 == slope_2 {
-        return (-1000000, -1000000);
+        return Err(PyValueError::new_err("0 or infinite intersections for lines with identical slope".to_string()));
     }
 
     // Both equations are in the form column = slope row + intercept (y = m x + b)
@@ -53,8 +57,12 @@ pub fn get_intersection_of_lines(line_1: (f64, f64), line_2: (f64, f64), line_1_
         row = (slope_1 * intercept_2 + intercept_1) / (1.0 - slope_1 * slope_2);
         column = slope_2 * row + intercept_2;
     }
-    // Return the intersection point
-    (row.round() as i64, column.round() as i64)
+
+    // Return the intersection point. Round to nearest even, to match Python code.
+    let row_rounded = Float::with_val(64, row);
+    let column_rounded = Float::with_val(64, column);
+    Ok((row_rounded.to_i32_saturating_round(Round::Nearest).unwrap() as i64, 
+        column_rounded.to_i32_saturating_round(Round::Nearest).unwrap() as i64))
 }
 
 
@@ -203,6 +211,10 @@ pub fn least_squares_line_fit(line_points: ndarray::Array2<f64>) -> Vec<f64> {
         err_y += (line_points[[i, 0]] - (slope_y * line_points[[i, 1]] + intercept_y)).powi(2);
     }
 
+    // Round to 8 decimal places, so that the functionality is identical to the Python code
+    err_x = (err_x * 1e8 as f64).round() / 1e8;
+    err_y = (err_y * 1e8 as f64).round() / 1e8;
+    
     // Determine which line is a better approximation, and set the output values appropriately
     let mut results: Vec<f64> = Vec::new();
     if err_x < err_y {
@@ -220,6 +232,12 @@ pub fn least_squares_line_fit(line_points: ndarray::Array2<f64>) -> Vec<f64> {
     results
 }
 
+// Same as least_squares_line_fit(), but no ndarray so Python can call it
+#[pyfunction]
+pub fn least_squares_line_fit_python_wrap(line_points: Vec<(f64, f64)>) -> Vec<f64> {
+    least_squares_line_fit(crate::vec_tup_to_arr2_f32(line_points))
+}
+
 /// '''
 /// Fit a line to the points, trying forms y = m x + b and x = m y + b to see which is the better fit
 /// This is necessary because linear regression for vertical lines is very poor with the form y = m x + b
@@ -233,10 +251,8 @@ pub fn least_squares_line_fit(line_points: ndarray::Array2<f64>) -> Vec<f64> {
 /// Returns: Vec<64> - returns is_row_form as a float, slope as a float, and intercept as a float
 ///          Also returns leftover_points in shape_points
 /// '''
-pub fn get_random_point_and_fit_line(shape_points: &mut Vec<(f64, f64)>, points_for_line: u64, check_for_inliers: bool, set_roll_value: i64) -> Vec<f64> {
-    // Set the distance for an inlier
-    let dist_for_inlier = 2.5;
-
+pub fn get_random_point_and_fit_line(shape_points: &mut Vec<(f64, f64)>, points_for_line: u64, 
+                                     use_same_random_vals: bool, rand: &mut Rng, supplied_roll_value: u32) -> Vec<f64> {
     // Get the rows/number of points left in the shape
     let rows = shape_points.len() as u64;
 
@@ -246,12 +262,12 @@ pub fn get_random_point_and_fit_line(shape_points: &mut Vec<(f64, f64)>, points_
     }
 
     // Randomly roll the points and take the first 'points_for_line' points.
-    let roll_value;
-    if set_roll_value < 0 {
-        let mut rng = rand::thread_rng();
-        roll_value = rng.gen_range(1..rows);
+    let roll_value: u64;
+    if !use_same_random_vals {
+        let uniform = Uniform::new(0.0, rows as f64).unwrap(); // Samples from the Uniform distribution
+        roll_value = uniform.sample(rand) as u64; // This turns the sampling into a discrete uniform distribution
     } else {
-        roll_value = set_roll_value as u64 % rows;
+        roll_value = supplied_roll_value as u64 % rows;
     }
     for _i in 0..roll_value {
         let temp = shape_points.pop().unwrap();
@@ -270,39 +286,24 @@ pub fn get_random_point_and_fit_line(shape_points: &mut Vec<(f64, f64)>, points_
     }
 
     // Get approximate line for the points
-    let results = least_squares_line_fit(crate::vec_tup_to_arr2_f32(line_points));
-    let is_row_form;
-    let slope = results[1];
-    let intercept = results[2];
-    if results[0] == 0.0 {
-        is_row_form = false;
-    } else {
-        is_row_form = true;
-    }
-
-    // Optionally, we can check for inliers at this step to hopefully reduce the likelihood of
-    // sampling points on the same side of the quadrilateral, assuming that our line is a good fit.
-    let mut non_inlier_points = Vec::new();
-    if check_for_inliers {
-        for (_i, point) in leftover_points.into_iter().enumerate() {
-            let distance = distance_between_point_and_line(point, slope, intercept, is_row_form);
-            if distance > dist_for_inlier {
-                non_inlier_points.push(point);
-            }
-        }
-        leftover_points = non_inlier_points.clone();
-    }       
+    let mut results = least_squares_line_fit(crate::vec_tup_to_arr2_f32(line_points));
 
     // Return the line parameters and the leftover points.
-    let mut return_values = Vec::new();
-    return_values.push(results[0]);
-    return_values.push(slope);
-    return_values.push(intercept);
-    shape_points.clear();
     for point in leftover_points {
-        shape_points.push(point);
+        results.push(point.0);
+        results.push(point.1);
     }
-    return_values
+    results
+}
+
+// Same as get_random_point_and_fit_line(), but no rand parameter so Python can call it
+#[pyfunction]
+pub fn get_random_point_and_fit_line_python_wrap(shape_points: Vec<(f64, f64)>, points_for_line: u64,
+                                                 use_same_random_vals: bool, supplied_roll_value: u32) -> Vec<f64> {
+    let mut rand = Rng::from_seed(123456);
+    let mut shape_points_mut = shape_points.clone();
+    get_random_point_and_fit_line(&mut shape_points_mut, points_for_line, use_same_random_vals, &mut rand, supplied_roll_value)
+
 }
 
 /// '''
@@ -326,47 +327,41 @@ fn compute_vector(p1: (i64, i64), p2: (i64, i64)) -> (f64, f64) {
 ///  
 /// Arguments: contour_list - the list of all of the contours in the image. Each contour is a Vec<i64>
 ///            img_shape - the shape of the image in (rows, cols) format.
-///            random_roll_vals - set to true to use random roll values, false to values that will be
-///                               the same each time the function is called.
+///            random_seed - the seed used to seed the random number generator
+///            use_same_random_vals - set to true to use the same random values each time, for testing purposes
+///            points_per_line_ratio - the ratio of the number of points within a contour to use for each line fit
+///            dist_for_inlier - the distance threshold for a point to be considered an inlier
+///            desired_inlier_percentage - the desired ratio of inliers within the total number of points
+///            required_inlier_percentage - the required ratio of inliers within the total number of points
+///            parallel_threshold - value used for determining whether or not two lines are parallel, when checking if the quad is a parallelogram
 ///
 /// Returns: Vec<Vec<(i64, i64)>> - returns a vector of vectors, with a vector for each quadrilateral.
 ///                                 Each quadrilateral vector contains four tuples for each of the four 
 ///                                 corners.
 /// '''
 #[pyfunction]
-pub fn fit_quadrilaterals_to_contours(contour_list: Vec<Vec<i64>>, img_shape: (i64, i64), random_roll_vals: bool, 
-                                      ratio_points_per_line: f64, desired_inlier_percentage: f64, required_inlier_percentage: f64,
-                                      parallel_threshold: f64, dist_for_inlier: f64) -> Vec<Vec<(i64, i64)>> {   
-    // // Alogrithm parameters
-    // let ratio_points_per_line = 0.1;
-    // let desired_inlier_percentage = 0.85;
-    // let required_inlier_percentage = 0.8;
-    // let parallel_threshold = 0.95;
-    // let dist_for_inlier = 2.5;
+pub fn fit_quadrilaterals_to_contours(contour_list: Vec<Vec<i64>>, img_shape: (i64, i64), random_seed: u32, use_same_random_vals: bool, 
+                                      points_per_line_ratio: f64, dist_for_inlier: f64, desired_inlier_percentage: f64, 
+                                      required_inlier_percentage: f64, parallel_threshold: f64) -> Vec<Vec<(i64, i64)>> {   
 
     // Now we can get into the meat of the algorithm by first setting up useful variables
     let mut quad_list = Vec::new();
+
+    // Create the random number generator
+    let mut rand = Rng::from_seed(random_seed);
     
-    // Calculate the number of iterations for RANSAC
-    // TODO
+    // TODO: Calculate the number of iterations for RANSAC
     let n = 500;
-    
-    // Set up the progress bar
-    // let bar: ProgressBar = ProgressBar::new(contour_list.len() as u64);
-    // bar.set_style(ProgressStyle::with_template("{msg}  {bar:30.green/blue}  {percent:3}%  {elapsed_precise}")
-    //         .unwrap().progress_chars("##-"));
-    // let message: String = format!("Fitting Quadrilaterals");
-    // bar.set_message(message);
 
     // Iterate through the number of contours
     for (_i, contour) in contour_list.into_iter().enumerate() {
 
         // Set up values for rolls if not random
-        let mut curr_roll_val = 0;
+        let mut curr_roll_val: u32 = random_seed;
 
         // Extract the contour points from the contour
         let mut contour_points = Vec::new();
-        for i in 3..(contour.len() - 2) { // Skip the last point
+        for i in 1..contour.len() {
             if i % 2 == 0 {
                 continue
             } else {
@@ -379,7 +374,7 @@ pub fn fit_quadrilaterals_to_contours(contour_list: Vec<Vec<i64>>, img_shape: (i
 
         // Calculate how many points are used for each line fit, ensuring 
         // that at least 2 points are used, as that is the minimum needed
-        let mut points_for_line = (ratio_points_per_line * (num_points as f64)).round() as u64;
+        let mut points_for_line = (points_per_line_ratio * (num_points as f64)).round() as u64;
         if points_for_line < 2 { points_for_line = 2; }
 
         // Set up variables to track the best solution from RANSAC
@@ -395,42 +390,49 @@ pub fn fit_quadrilaterals_to_contours(contour_list: Vec<Vec<i64>>, img_shape: (i
             let mut slopes = Vec::new();
             let mut temp_points = contour_points.to_owned();
             for i in 0..4 {
-                // Normal case, ranomly select points for the lines
+                // Normal case, randomly select points for the lines
                 let results;
-                if !attempt_improvement || best_inliers[i].is_empty() {
-                    if !random_roll_vals {
-                        results = get_random_point_and_fit_line(&mut temp_points, points_for_line, false, curr_roll_val);
-                        curr_roll_val = (curr_roll_val + 1) % 1000;
-                    } else {
-                        results = get_random_point_and_fit_line(&mut temp_points, points_for_line, false, -1);
+                if !attempt_improvement || best_inliers[i].is_empty() {                       
+                    results = get_random_point_and_fit_line(&mut temp_points, points_for_line, use_same_random_vals, &mut rand, curr_roll_val);
+                    
+                    // Extract the leftover point and put them back into the temp_points
+                    temp_points = Vec::new();
+                    for j in (3..(results.len()-1)).step_by(2) {
+                        temp_points.push((results[j], results[j+1]));
                     }
+                    
+                    curr_roll_val = curr_roll_val + 1;
                 } else { // Special case, on the last run of this loop we want to try to refine the lines based on the best inlier sets found
                     results = least_squares_line_fit(crate::vec_tup_to_arr2_f32_ref(&best_inliers[i]));
                 }
-                let line = Vec::from([results[0], results[1], results[2]]);
+                // Round slopes and intercepts to 8 decimal places to ensure identical functionality to Python code
+                let slope = (results[1] * 1e8).round() / 1e8;
+                let intercept = (results[2] * 1e8).round() / 1e8;
+                
+                let line = Vec::from([results[0], slope, intercept]);
                 lines.push(line);
 
                 // Handle equations of the form row = slope column + intercept (x = m y + b)
                 if results[0] == 1.0 { // Row form
                     // Set slope to a very large number when the line is vertical
-                    if results[1].abs() < 1e-6 {
+                    if slope.abs() < 1e-6 {
                         slopes.push(1e6);
                     }
                     // Otherwise just invert the slope
                     else {
-                        slopes.push(1.0 / results[1]);
+                        slopes.push(1.0 / slope);
                     }
                 }
                 // For column = slope row + intercept (y = m x + b) just append the slope as is
                 else {
-                    slopes.push(results[1]);
+                    slopes.push(slope);
                 }
             }
 
             // Sort based on slope to identify which lines are used to calculate the intersections
             for i in 0..3 {
                 for j in (i+1)..4 {
-                    if slopes[i] > slopes[j] {
+                    if slopes[j] < slopes[i] {
                         // Swap the slopes
                         let temp = slopes[i];
                         slopes[i] = slopes[j];
@@ -442,18 +444,85 @@ pub fn fit_quadrilaterals_to_contours(contour_list: Vec<Vec<i64>>, img_shape: (i
                 }
             }
 
+            // If any of the slopes are identical, make sure to sort by intercept as well
+            // THIS seems unnecessary, but required to guaranteed identical results with Python code
+            for i in 0..3 {
+                for j in (i+1)..4 {
+                    if slopes[j] == slopes[i] {
+                        if lines[j][2] < lines[i][2] {
+                            // Swap the slopes
+                            let temp = slopes[i];
+                            slopes[i] = slopes[j];
+                            slopes[j] = temp;
+
+                            // Also swap the corresponding lines
+                            lines.swap(i, j);
+                        }
+                    }
+                }
+            }
+
+            // Finally, if any of the slopes and intercepts are identical, sort by row/column form
+            // THIS seems unnecessary, but required to guaranteed identical results with Python code
+            for i in 0..3 {
+                for j in (i+1)..4 {
+                    if slopes[j] == slopes[i] && lines[j][2] == lines[i][2] {
+                        if lines[j][0] < lines[i][0] {
+                            // Swap the slopes
+                            let temp = slopes[i];
+                            slopes[i] = slopes[j];
+                            slopes[j] = temp;
+
+                            // Also swap the corresponding lines
+                            lines.swap(i, j);
+                        }
+                    }
+                }
+            }
+
             // Solve for the intersections, getting the four corners of the quadrilateral
             let mut intersections = Vec::new();
 
             // The order is such that we should get the four points in either clockwise or counterclockwise order around the quadrilateral
-            intersections.push(get_intersection_of_lines((lines[0][1], lines[0][2]), (lines[2][1], lines[2][2]), 
-                                                            lines[0][0] == 1.0, lines[2][0] == 1.0));
-            intersections.push(get_intersection_of_lines((lines[0][1], lines[0][2]), (lines[3][1], lines[3][2]), 
-                                                            lines[0][0] == 1.0, lines[3][0] == 1.0));
-            intersections.push(get_intersection_of_lines((lines[1][1], lines[1][2]), (lines[3][1], lines[3][2]), 
-                                                            lines[1][0] == 1.0, lines[3][0] == 1.0));
-            intersections.push(get_intersection_of_lines((lines[1][1], lines[1][2]), (lines[2][1], lines[2][2]), 
-                                                            lines[1][0] == 1.0, lines[2][0] == 1.0));
+            let intersect = match get_intersection_of_lines((lines[0][1], lines[0][2]), (lines[2][1], lines[2][2]), 
+            lines[0][0] == 1.0, lines[2][0] == 1.0) { 
+                Result::Ok(val) => val, 
+                Result::Err(_) => {
+                    num_iterations += 1;
+                    continue;
+                }
+            };
+            intersections.push(intersect);
+
+            let intersect = match get_intersection_of_lines((lines[0][1], lines[0][2]), (lines[3][1], lines[3][2]), 
+            lines[0][0] == 1.0, lines[3][0] == 1.0) { 
+                Result::Ok(val) => val, 
+                Result::Err(_) => {
+                    num_iterations += 1;
+                    continue;
+                }
+            };
+            intersections.push(intersect);
+
+            let intersect = match get_intersection_of_lines((lines[1][1], lines[1][2]), (lines[3][1], lines[3][2]), 
+            lines[1][0] == 1.0, lines[3][0] == 1.0) { 
+                Result::Ok(val) => val, 
+                Result::Err(_) => {
+                    num_iterations += 1;
+                    continue;
+                }
+            };
+            intersections.push(intersect);
+
+            let intersect = match get_intersection_of_lines((lines[1][1], lines[1][2]), (lines[2][1], lines[2][2]), 
+            lines[1][0] == 1.0, lines[2][0] == 1.0) { 
+                Result::Ok(val) => val, 
+                Result::Err(_) => {
+                    num_iterations += 1;
+                    continue;
+                }
+            };
+            intersections.push(intersect);
 
             // Move on to the next iteration if any of the intersection points lie outside of the image bounds
             let mut skip = false;
@@ -465,7 +534,24 @@ pub fn fit_quadrilaterals_to_contours(contour_list: Vec<Vec<i64>>, img_shape: (i
                     }
                 }
             }
-            if skip { continue; }
+            if skip { 
+                num_iterations += 1;
+                continue; 
+            }
+
+            // If any of the intersections are the same point, this isn't a quadrilateral.
+            // Go on to the next iteration
+            let mut intersections_match = false;
+            for i in 0..4 {
+                for j in (i+1)..4 {
+                    if intersections[i].0 == intersections[j].0 && intersections[i].1 == intersections[j].1 {
+                        intersections_match = true;
+                    }
+                }
+            } if intersections_match {
+                num_iterations += 1;
+                continue;
+            }
 
             // Calculate the distance between each point and each of the four sides of the quadrilateral
             let mut distances = ndarray::Array2::zeros((num_points, 4));
@@ -568,11 +654,7 @@ pub fn fit_quadrilaterals_to_contours(contour_list: Vec<Vec<i64>>, img_shape: (i
                 quad_list.push(best_quad);
             }
         }
-        // Update the progress bar
-        //bar.inc(1);
     }
-    // Disconnect from the progress bar
-    //bar.abandon();
     // Return the list of any quadrilaterals found
     quad_list
 }

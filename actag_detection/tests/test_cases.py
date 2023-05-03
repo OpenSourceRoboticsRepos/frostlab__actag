@@ -2,6 +2,7 @@ import unittest
 import sys
 import cv2
 import numpy as np
+import copy
 
 path_to_actag_detection = __file__[:__file__.find("/tests")+1]
 sys.path.append(path_to_actag_detection)
@@ -10,7 +11,7 @@ from src.tag_parameters import AcTagParams
 from src.median_filter import median_filter, median_filter_multiprocessed
 from src.adaptive_threshold import adaptive_threshold, adaptive_threshold_multiprocessed
 from src.contour_identification import get_contours
-from src.quad_fitting import fit_quadrilaterals_to_contours
+from src.quad_fitting import fit_quadrilaterals_to_contours, get_random_point_and_fit_line, least_squares_line_fit, get_intersection_of_lines
 from src.sonar_parameters import SonarParams
 import actag as actag_rust
 
@@ -25,7 +26,7 @@ class TestTagParameters(unittest.TestCase):
 
     ''' ========== HELPER FUNCTIONS ========== '''
 
-    # This helper function can be used to ensure that two lists 
+    # This helper function can be used to ensure that arrays
     # are identical
     def helper_assert_arrays_equal(self, arr1, arr2):
         # Make sure they have the same number of rows and columns
@@ -36,6 +37,31 @@ class TestTagParameters(unittest.TestCase):
         for i in range(0, len(arr1)):
             for j in range(0, len(arr1[0])):
                 self.assertEqual(arr1[i][j], arr2[i][j])
+
+    # This helper function can be used to ensure that two lists
+    # of list are identical
+    def helper_assert_list_of_lists_equal(self, list1, list2):
+        self.assertEqual(len(list1), len(list2))
+        for i in range(len(list1)):
+            # Make sure each contour is identical
+            sublist1 = list1[i]
+            sublist2 = list2[i]
+            
+            self.assertEqual(len(sublist1), len(sublist2))
+            for j in range(len(sublist1)):
+                self.assertEqual(sublist1[j], sublist2[j])
+    
+    # This helper function ensure that two sets of quadrilaterals
+    # are equal
+    def helper_assert_quads_equal(self, quads1, quads2):
+        self.assertEqual(len(quads1), len(quads2))
+        for i in range(len(quads1)):
+            # Make sure each quad is identical
+            quad1 = quads1[i]
+            quad2 = quads2[i]
+            for j in range(0, 4):
+                self.assertEqual(quad1[j][0], quad2[j][0])
+                self.assertEqual(quad1[j][1], quad2[j][1])
 
     # This helper function asserts that the median filter output
     # of all four actag implementations are identical
@@ -71,15 +97,7 @@ class TestTagParameters(unittest.TestCase):
         rust_results = actag_rust.get_contours(img, 0.1, 5.0, 1.0472, 0.130628571428644, 0.2, 0.2, 0.1, True, False, reject, reject)
         
         # Make sure that they're identical
-        self.assertEqual(len(python_results), len(rust_results))
-        for i in range(len(python_results)):
-            # Make sure each contour is identical
-            python_contour = python_results[i]
-            rust_contour = rust_results[i]
-            
-            self.assertEqual(len(python_contour), len(rust_contour))
-            for j in range(len(python_contour)):
-                self.assertEqual(python_contour[j], rust_contour[j])
+        self.helper_assert_list_of_lists_equal(python_results, rust_results)
 
     # This helper function is used to make sure that parsing a bad
     # family name returns the same error for both Python and Rust
@@ -120,18 +138,182 @@ class TestTagParameters(unittest.TestCase):
         self.helper_assert_two_contour_functions_identical(realImgThreshold, True)
         self.helper_assert_two_contour_functions_identical(realImgThreshold, False)
 
-    # This test function ensures that the quadrilateral fitting is identical
+    # This test function ensures that the intersection of line functionality
+    # is identical for both Python and Rust
+    def test_get_intersection_of_lines(self):
+        # Open the file with the test data
+        with open(path_to_actag_detection + "tests/test_data/get_intersection_of_lines_inputs.txt", "r") as f:
+
+            # Run a test for each line in the file
+            linePoints = f.readline()
+            while linePoints != "":
+                # Parse the data
+                lines = []
+
+                index = linePoints.find(" ")
+                while index != -1:
+                    first_num = float(linePoints[:index])
+                    linePoints = linePoints[index + 1:]
+                    index = linePoints.find(" ")
+                    second_num = float(linePoints[:index])
+                    linePoints = linePoints[index + 1:]
+                    index = linePoints.find(" ")
+                    third_num = float(linePoints[:index])
+                    linePoints = linePoints[index + 1:]
+                    lines.append([first_num, second_num, third_num])
+                    index = linePoints.find(" ")
+
+                # Convert the 1.0 and 0.0 to 'row' and 'column', respectively,
+                # for the python code
+                linesPython = copy.deepcopy(lines)
+                for line in linesPython:
+                    if line[0] == 0.0:
+                        line[0] = 'column'
+                    else:
+                        line[0] = 'row'
+
+                # Iterate through each combination of lines
+                for i in range(len(lines) - 1):
+                    for j in range(i + 1, len(lines)):
+                        try:
+                            # Get the Python results
+                            python_results = get_intersection_of_lines(linesPython[i], linesPython[j])
+
+                            # Get the Rust results
+                            rust_results = actag_rust.get_intersection_of_lines(
+                                (lines[i][1], lines[i][2]), (lines[j][1], lines[j][2]),
+                                lines[i][0] == 1.0, lines[j][0] == 1.0)
+
+                            # Make sure that they're identical
+                            self.assertEqual(rust_results[0], python_results[0])
+                            self.assertEqual(rust_results[1], python_results[1])
+
+                        except ValueError:  # If one throws and error, make sure they both do
+                            with self.assertRaises(ValueError) as cm_python:
+                                python_results = get_intersection_of_lines(linesPython[i], linesPython[j])
+                            with self.assertRaises(ValueError) as cm_rust:
+                                rust_results = actag_rust.get_intersection_of_lines(
+                                    (lines[i][1], lines[i][2]), (lines[j][1], lines[j][2]),
+                                    lines[i][0] == 1.0, lines[j][0] == 1.0)
+
+                            self.assertMultiLineEqual(str(cm_python.exception), str(cm_rust.exception))
+
+
+                # See if there is more in the file
+                linePoints = f.readline()
+
+    # This test function ensures that the least squares line fitting
+    # functions are identical
+    def test_least_squares_line_fit(self):
+        # Open the file with the test data
+        with open(path_to_actag_detection + "tests/test_data/least_squares_line_fit_inputs.txt", "r") as f:
+
+            # Run a test for each line in the file
+            linePoints = f.readline()
+            while linePoints != "":
+                # Parse the data
+                line_points = []
+
+                index = linePoints.find(" ")
+                while index != -1:
+                    first_num = int(linePoints[:index])
+                    linePoints = linePoints[index + 1:]
+                    index = linePoints.find(" ")
+                    second_num = int(linePoints[:index])
+                    linePoints = linePoints[index + 1:]
+                    line_points.append((first_num, second_num))
+                    index = linePoints.find(" ")
+
+                # Get the Python and Rust results
+                python_results = least_squares_line_fit(np.array(line_points))
+                rust_results = actag_rust.least_squares_line_fit_python_wrap(line_points)
+
+                # Convert the python 'row' and 'column' to 1.0 and 0.0, respectively
+                if python_results[0] == 'column':
+                    python_results = [0.0, python_results[1], python_results[2]]
+                else:
+                    python_results = [1.0, python_results[1], python_results[2]]
+
+                # Make sure they ALMOST match, to 12 decimal places
+                self.assertEqual(python_results[0], rust_results[0])
+                self.assertAlmostEqual(python_results[1], rust_results[1], places=12)
+                self.assertAlmostEqual(python_results[2], rust_results[2], places=12)
+                
+                # See if there is more in the file
+                linePoints = f.readline()
+
+    # This test function ensures that both get_random_point_and_fit_line
+    # functions perform identically
+    def test_get_random_point_and_fit_line(self):
+        # Make the random number generator
+        rand = np.random.default_rng(123456)
+
+        # Open the file with the test data
+        with open(path_to_actag_detection + "tests/test_data/get_random_point_and_fit_line_inputs.txt", "r") as f:
+
+            # Run a test for each pair of lines in the file
+            tempPointsLine = f.readline()
+            while tempPointsLine != "":
+                currRollValLine = f.readline()
+
+                # Parse the data
+                curr_roll_val = int(float(currRollValLine))
+                temp_nums = []
+
+                index = tempPointsLine.find(" ")
+                while index != -1:
+                    temp_nums.append(int(float(tempPointsLine[:index])))
+                    tempPointsLine = tempPointsLine[index + 1:]
+                    index = tempPointsLine.find(" ")
+
+                shape_points = []
+                for i in range(len(temp_nums) - 1):
+                    shape_points.append((temp_nums[i], temp_nums[i + 1]))
+
+                # Get the Python and Rust results
+                python_results = get_random_point_and_fit_line(np.array(shape_points), 4, True, rand, curr_roll_val)
+                rust_results = actag_rust.get_random_point_and_fit_line_python_wrap(shape_points, 4, True, curr_roll_val)
+
+                # Convert the python 'row' and 'column' to 1.0 and 0.0, respectively
+                if python_results[0] == 'column':
+                    python_results[0] = 0.0
+                else:
+                    python_results[0] = 1.0
+
+                # Put the leftover points for Rust into a list
+                leftover_points = []
+                for i in range(3, len(rust_results) - 1, 2):
+                    leftover_points.append([int(rust_results[i]), int(rust_results[i + 1])])
+                rust_results[3] = leftover_points
+                rust_results = rust_results[:4]
+
+                # Convert the leftover point array in Python to a list
+                python_results[3] = python_results[3].tolist()
+
+                # Make sure they ALMOST match, to 11 decimal places
+                self.assertEqual(python_results[0], rust_results[0])
+                self.assertAlmostEqual(python_results[1], rust_results[1], places=11)
+                self.assertAlmostEqual(python_results[2], rust_results[2], places=11)
+                self.assertSequenceEqual(python_results[3], rust_results[3])
+                
+                # See if there is more in the file
+                tempPointsLine = f.readline()
+
+    # # # This test function ensures that the quadrilateral fitting is identical
     def test_fit_quadrilaterals_to_contours(self):
         # Get contours from the real sonar image
         realImgFilt = actag_rust.median_filter_multithread(self.realImg, 4, None)
         realImgThreshold = actag_rust.adaptive_threshold_multithread(realImgFilt, 8, 1)
         realContours = actag_rust.get_contours(realImgThreshold, 0.1, 5.0, 1.0472, 0.130628571428644, 0.2, 0.2, 0.1, True, False, True, True)
 
-        # Get the quadrilaterals from the python function
-        python_results = fit_quadrilaterals_to_contours(realContours, (len(realImgThreshold), len(realImgThreshold[0])), 
-                                           np.random.default_rng(), 0.1, 2.5, 0.85, 0.8, 0.9)
-        
-        raise NotImplementedError
+        # Get the quadrilaterals from the python and rust functions
+        python_results = fit_quadrilaterals_to_contours(realContours[0:3], (len(realImgThreshold), len(realImgThreshold[0])), 
+                                           123456, True, 0.1, 2.5, 0.85, 0.8, 0.9)
+        rust_results = actag_rust.fit_quadrilaterals_to_contours(realContours[0:3], (len(realImgThreshold), len(realImgThreshold[0])), 
+                                           123456, True, 0.1, 2.5, 0.85, 0.8, 0.9)
+
+        # Make sure they match
+        self.helper_assert_quads_equal(python_results, rust_results)
         
     # This test function ensures the AcTag family parsing matches,
     # including the error messages
