@@ -9,27 +9,45 @@ sys.path.append(root_path)
 
 class AcTagParams:
     def __init__(self, tag_family, tag_size) -> None:
+        # See if the user passed us a path for the tag family
+        if tag_family.endswith('.java'):
+            self.path_to_tag_family = tag_family
+            while tag_family.find("/") != -1:
+                tag_family = tag_family[tag_family.find("/")+1:]
+            while tag_family.find("\\") != -1:
+                tag_family = tag_family[tag_family.find("\\")+1:]
+            self.tag_family = tag_family[:tag_family.find(".java")]
+            print()
+        else:
+            self.tag_family = tag_family
+            path_to_actag_repo = __file__[:__file__.find("actag_detection")]
+            path_to_actag_families = path_to_actag_repo + str("actag_families/generated_families/")
+            self.path_to_tag_family = path_to_actag_families + self.tag_family + ".java"
+
+        print("Path: ", self.path_to_tag_family)
+        print("Tag Family: ", self.tag_family)
+
         # Store inputs
         self.tag_size = tag_size
-        self.tag_family = tag_family
+
         # Verify that the tag family is in the correct input format
-        if not tag_family.startswith('AcTag') or tag_family.find("h") == -1:
+        if not self.tag_family.startswith('AcTag') or self.tag_family.find("h") == -1:
             raise ValueError("AcTag family must be in the format " + 
                              "'AcTag<#data_bits>h<#hamming_dist>', eg. AcTag24h8")
         
         # Calculate other useful parameters based on the input parameters
         try:
-            self.tag_fam_hamming_dist = int(tag_family.split('h')[1])
-            self.tag_fam_data_bits = int((tag_family.split('h')[0]).split('AcTag')[1])
+            self.tag_fam_hamming_dist = int(self.tag_family.split('h')[1])
+            self.tag_fam_data_bits = int((self.tag_family.split('h')[0]).split('AcTag')[1])
         except ValueError:
             raise ValueError("AcTag family must be in the format " + 
                              "'AcTag<#data_bits>h<#hamming_dist>', eg. AcTag24h8")
         self.tag_diag = np.sqrt(2 * tag_size ** 2)
         self.tag_area = tag_size ** 2
-        self.tags_in_family = self.get_tags_in_family()
+        self.tags_in_family = self.get_tags_in_family(self.path_to_tag_family)
     
     # TODO: Clean up this function
-    def get_tags_in_family(self) -> list[list]:
+    def get_tags_in_family(self, file_path) -> list[list]:
 
         error_message = "This AcTag family doesn't meet specification for use with the actag repository. " + \
                     "Please refer to the README in the actag_families folder and make sure that you " + \
@@ -41,11 +59,7 @@ class AcTagParams:
         # ===== AcTag family is valid, so start parsing the data =====
 
         # Open the java file and read the contents
-        # TODO: Have a more robust way of finding the java file, or allowing the user to override the path
-        path_to_actag_repo = __file__[:__file__.find("actag_detection")]
-        path_to_actag_families = path_to_actag_repo + str("actag_families/generated_families/")
         try:
-            file_path = path_to_actag_families + self.tag_family + ".java"
             java_file = open(file_path, "r")
         except FileNotFoundError:
             raise FileNotFoundError("No such file or directory: '" + file_path + "'. Please refer to the README in the actag_families folder for information on how to generate this AcTag family.")

@@ -8,7 +8,7 @@ sys.path.append(path_to_actag_detection)
 
 # Demonstrates the use of the apriltag class
 def main():
-    img_path = path_to_actag_detection + "example_scripts/exampleCameraImage.png"
+    img_path = "exampleCameraImage.png"
 
     # Load the image
     image = cv2.imread(img_path, cv2.IMREAD_COLOR)

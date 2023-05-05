@@ -58,7 +58,7 @@ Below are the parameters for the AcTag class:
 | max_range | float | N/A | The maximum range setting on the sonar used to capture this image. |
 | horizontal_aperature | float | N/A | The horizontal aperature setting (in radians) on the sonar used to capture this image.  |
 | vertical_aperature | float | N/A | The vertical aperature setting (in radians) on the sonar used to capture this image. |
-| tag_family | str | N/A | The name of the AcTag family that should be detected. See the [actag_families](https://bitbucket.org/frostlab/actag/src/master/actag_families/) module for more information. |
+| tag_family | str | N/A | The name of a AcTag family found in the actag_families/generated_families folder, or the path to a valid AcTag family file. See the [actag_families](https://bitbucket.org/frostlab/actag/src/master/actag_families/) module for more information. |
 | tag_size | float | N/A | The length of the inner square of white data bits in meters. |
 | median_filter_kernel_radius | int | N/A | The neighborhood radius for the median filter. |
 | adaptive_threshold_kernel_radius | int | N/A | The neighborhood radius for the adaptive threshold. |
@@ -70,13 +70,16 @@ Below are the parameters for the AcTag class:
 | contours_reject_white_shapes | bool | False | Determines whether the contour rejection algorithm should reject edges that contours that go from black to white. When false, this won't reject contours that can be the inner quadrilateral of an AcTag.
 | contours_reject_by_tag_size | bool | True | If true, will reject contours outside of the tag_size error tolerances. |
 | contours_reject_by_area | bool | True | If true, will reject contours outside of the tag area error tolerances. |
-| quads_rng | np.random.Generator | np.random.default_rng() | The NumPy random generator class used to pick random line segments for quad fitting. |
+| quads_random_seed | int or None | None | If specified, the discrete uniform random number generator will be seeded with this value. If not specified, the random number generator will have a random seed, leading to new values each time it is run. |
 | quads_points_per_line_ratio | float | 0.1 | The ratio of the number of points within a contour to use for each line fit. |
 | quads_dist_for_inlier | float | 2.5 | The distance threshold for a point to be considered an inlier. |
 | quads_desired_inlier_ratio | float | 0.85 |  The desired ratio of inliers within the total number of points. |
 | quads_required_inlier_ratio | float | 0.8 |  The required ratio of inliers within the total number of points to successfully fit a quadrilateral. |
 | quads_parallel_threshold | float | 0.9 | Value used for determining whether or not two lines are parallel, when checking if the quad is a parallelogram. |
+| quads_use_same_random_vals | bool | False | This is used for testing purposes. If set to True, the random numbers used by the Rust and Python functions will be the same.  |
+| quads_starting_roll_val | int | 123456 | The starting roll value used for when 'quads_use_same_random_vals' is set to True. |
 | decoding_num_bit_corrections | int | 4 | The number of bit corrections allowed during the coding process. |
+| use_optimized_rust_code | bool | True | If true, will use the optimized Rust code, which runs significantly faster. If false, will use the Python code. |
 
 ## Detecting AcTags with a Camera
 

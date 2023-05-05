@@ -28,10 +28,6 @@ def get_contours(img: np.ndarray,
                 raise ValueError("Contour Identification: Input image must be a numpy array.")
     if len(img.shape) != 2:
         raise ValueError("Contour Identification: Input image must be a 2D image.")
-    if not isinstance(sonar_params, sprm.SonarParams):
-        raise ValueError("Contour Identification: sonar_params must be a SonarParams object.")
-    if not isinstance(tag_params, tprm.AcTagParams):
-        raise ValueError("Contour Identification: tag_params must be an AcTagParams object.")
     
     # Contours are eight-connected, define neighbors for this case
     eight_connected_neighbors = np.array([[0, 0, 1],    # Direction 0, row + 0, col + 1

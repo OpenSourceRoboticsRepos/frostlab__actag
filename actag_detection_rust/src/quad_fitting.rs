@@ -327,28 +327,33 @@ fn compute_vector(p1: (i64, i64), p2: (i64, i64)) -> (f64, f64) {
 ///  
 /// Arguments: contour_list - the list of all of the contours in the image. Each contour is a Vec<i64>
 ///            img_shape - the shape of the image in (rows, cols) format.
-///            random_seed - the seed used to seed the random number generator
-///            use_same_random_vals - set to true to use the same random values each time, for testing purposes
+///            random_seed - If specified, the discrete uniform random number generator will be seeded with this value. If not specified,
+///                          the random number generator will have a random seed, leading to new values each time it is run.
 ///            points_per_line_ratio - the ratio of the number of points within a contour to use for each line fit
 ///            dist_for_inlier - the distance threshold for a point to be considered an inlier
 ///            desired_inlier_percentage - the desired ratio of inliers within the total number of points
 ///            required_inlier_percentage - the required ratio of inliers within the total number of points
 ///            parallel_threshold - value used for determining whether or not two lines are parallel, when checking if the quad is a parallelogram
+///            use_same_random_vals - This is used for testing purposes. If set to true, the random numbers used by the Rust and Python functions will be the same.
+///            starting_roll_val - the starting roll value for when 'use_same_random_vals' is set to true
 ///
 /// Returns: Vec<Vec<(i64, i64)>> - returns a vector of vectors, with a vector for each quadrilateral.
 ///                                 Each quadrilateral vector contains four tuples for each of the four 
 ///                                 corners.
 /// '''
 #[pyfunction]
-pub fn fit_quadrilaterals_to_contours(contour_list: Vec<Vec<i64>>, img_shape: (i64, i64), random_seed: u32, use_same_random_vals: bool, 
+pub fn fit_quadrilaterals_to_contours(contour_list: Vec<Vec<i64>>, img_shape: (i64, i64), random_seed: Option<u32>, 
                                       points_per_line_ratio: f64, dist_for_inlier: f64, desired_inlier_percentage: f64, 
-                                      required_inlier_percentage: f64, parallel_threshold: f64) -> Vec<Vec<(i64, i64)>> {   
+                                      required_inlier_percentage: f64, parallel_threshold: f64, use_same_random_vals: bool, starting_roll_val: u32) -> Vec<Vec<(i64, i64)>> {   
 
     // Now we can get into the meat of the algorithm by first setting up useful variables
     let mut quad_list = Vec::new();
 
     // Create the random number generator
-    let mut rand = Rng::from_seed(random_seed);
+    let mut rand = match random_seed {
+        Some(seed) => Rng::from_seed(seed),
+        None => Rng::new().unwrap()
+    };
     
     // TODO: Calculate the number of iterations for RANSAC
     let n = 500;
@@ -357,7 +362,7 @@ pub fn fit_quadrilaterals_to_contours(contour_list: Vec<Vec<i64>>, img_shape: (i
     for (_i, contour) in contour_list.into_iter().enumerate() {
 
         // Set up values for rolls if not random
-        let mut curr_roll_val: u32 = random_seed;
+        let mut curr_roll_val: u32 = starting_roll_val;
 
         // Extract the contour points from the contour
         let mut contour_points = Vec::new();

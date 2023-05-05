@@ -2,25 +2,29 @@ import numpy as np
 
 def fit_quadrilaterals_to_contours(contour_list: list[list], 
                                    img_shape: tuple[int, int],
-                                   random_seed: np.int64=123456,
-                                   use_same_random_vals: bool=False,
+                                   random_seed: None, # or int
                                    points_per_line_ratio: float=0.1,
                                    dist_for_inlier: float=2.5,
                                    desired_inlier_ratio: float=0.85,
                                    required_inlier_ratio: float=0.8,
-                                   parallel_threshold: float=0.9) -> list:
+                                   parallel_threshold: float=0.9,
+                                   use_same_random_vals: bool=False,
+                                   starting_roll_val: int=123456) -> list:
     
     '''Attempts to fit a quadrilateral to each contour in the list, using a custom RANSAC algorithm.
     
     Args:
         contour_list: list[list] - A list of contours, of the form [layer_num, row1, col1, row2, col2, ...], 
         img_shape: tuple[int, int] - The shape of the image, in the form (num_rows, num_cols),
-        use_same_random_vals: bool - Set to true to use the same random values each time (for testing purposes),
+        random_seed: None (or int) - If specified, the discrete uniform random number generator will be seeded with this value. If not specified,
+                                     the random number generator will have a random seed, leading to new values each time it is run. 
         points_per_line_ratio: float - The ratio of the number of points within a contour to use for each line fit,
         dist_for_inlier: float - The distance threshold for a point to be considered an inlier,
         desired_inlier_ratio: float - The desired ratio of inliers within the total number of points,
         required_inlier_ratio: float - The required ratio of inliers within the total number of points,
-        parallel_threshold: float - Value used for determining whether or not two lines are parallel, when checking if the quad is a parallelogram
+        parallel_threshold: float - Value used for determining whether or not two lines are parallel, when checking if the quad is a parallelogram,
+        use_same_random_vals: bool - Set to true to use the same random values each time (for testing purposes),
+        starting_roll_val: int - the starting roll value for when 'use_same_random_vals' is set to true
         
     Returns:
         list - A list of the quadrilaterals containing the row and column values for each corner of the quadrilateral,
@@ -30,7 +34,10 @@ def fit_quadrilaterals_to_contours(contour_list: list[list],
     quad_list = []
 
     # Make the random number generator
-    rand = np.random.default_rng(random_seed)
+    if random_seed is None:
+        rand = np.random.default_rng()
+    else:
+        rand = np.random.default_rng(random_seed)
     
     # TODO: Calculate the number of iterations for RANSAC
     N = 500
@@ -39,7 +46,7 @@ def fit_quadrilaterals_to_contours(contour_list: list[list],
     for contour in contour_list:
 
         # Set up values for rolls if not random
-        curr_roll_val: np.int64 = random_seed % 4294967296 # So that it's in the range of a u32 in Rust
+        curr_roll_val: np.int64 = starting_roll_val % 4294967296 # So that it's in the range of a u32 in Rust
 
         # Extract the contour points from the list
         point_rows = contour[1::2]

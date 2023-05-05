@@ -8,6 +8,7 @@ path_to_actag_detection = __file__[:__file__.find("/tests")+1]
 sys.path.append(path_to_actag_detection)
 
 # Import Python library
+from src.actag import AcTag
 from src.tag_parameters import AcTagParams
 from src.sonar_parameters import SonarParams
 from src.median_filter import median_filter, median_filter_multiprocessed
@@ -112,6 +113,56 @@ class TestAcTagAlgorithm(unittest.TestCase):
             rust_tags = actag_rust.parse_apriltag_family(family_name)
 
         self.assertMultiLineEqual(str(cm_python.exception), str(cm_rust.exception))
+
+    # This helper functions assures that the decoded tags match
+    def helper_assert_decoded_tags_equal(self, python_results, rust_results):
+        # Make sure the same num of tags were detected
+        self.assertEqual(len(python_results), len(rust_results))
+
+        # Make sure each tag matches
+        for i in range(len(python_results)):
+            python_tag = python_results[i]
+            rust_tag = rust_results[i]
+            
+            # Make sure the id matches
+            self.assertEqual(python_tag[0], rust_tag[0])
+
+            # Make sure the corner locations match
+            python_corners = python_tag[1]
+            for j in range(1, 9):
+                self.assertEqual(python_corners[int((j-1)/2)][(j-1)%2], rust_tag[j])
+            
+            # Make sure the range and azimuth locations match
+            python_range_azi = python_tag[2]
+            for j in range(9, 17):
+                self.assertAlmostEqual(python_range_azi[int((j-9)/2)][(j-9)%2], rust_tag[j], places=15)
+            
+
+    # This helper functions assures that the final results of calling the AcTag
+    # algorithm are the same
+    def helper_assert_final_results_equal(self, python_results, rust_results):
+        # Make sure the same num of tags were detected
+        self.assertEqual(len(python_results), len(rust_results))
+
+        # Make sure each tag matches
+        for i in range(len(python_results)):
+            python_tag = python_results[i]
+            rust_tag = rust_results[i]
+            
+            # Make sure the id matches
+            self.assertEqual(python_tag[0], rust_tag[0])
+    
+            # Make sure the corner locations match
+            python_corners = python_tag[1]
+            rust_corners = rust_tag[1]
+            for j in range(1, 9):
+                self.assertEqual(python_corners[int((j-1)/2)][(j-1)%2], rust_corners[int((j-1)/2)][(j-1)%2])
+            
+            # Make sure the range and azimuth locations match
+            python_range_azi = python_tag[2]
+            rust_range_azi = rust_tag[2]
+            for j in range(9, 17):
+                self.assertAlmostEqual(python_range_azi[int((j-9)/2)][(j-9)%2], rust_range_azi[int((j-9)/2)][(j-9)%2], places=15)
 
     ''' ========== TEST FUNCTIONS ========== '''
 
@@ -313,9 +364,9 @@ class TestAcTagAlgorithm(unittest.TestCase):
 
         # Get the quadrilaterals from the python and rust functions
         python_results = fit_quadrilaterals_to_contours(realContours, (len(realImgThreshold), len(realImgThreshold[0])), 
-                                           123456, True, 0.1, 2.5, 0.85, 0.8, 0.9)
+                                           None, 0.1, 2.5, 0.85, 0.8, 0.9, True, 123456)
         rust_results = actag_rust.fit_quadrilaterals_to_contours(realContours, (len(realImgThreshold), len(realImgThreshold[0])), 
-                                           123456, True, 0.1, 2.5, 0.85, 0.8, 0.9)
+                                           None, 0.1, 2.5, 0.85, 0.8, 0.9, True, 123456)
 
         # Make sure they match
         self.helper_assert_quads_equal(python_results, rust_results)
@@ -471,33 +522,39 @@ class TestAcTagAlgorithm(unittest.TestCase):
         # will provide many different quadrilaterals to test with
         for seed in range(0, 30):
             # Get the quadrilaterals
-            realQuads = actag_rust.fit_quadrilaterals_to_contours(realContours, 
-                            (len(realImgThreshold), len(realImgThreshold[0])), seed, True, 0.1, 2.5, 0.85, 0.8, 0.9)
+            realQuads = actag_rust.fit_quadrilaterals_to_contours(realContours, (len(realImgThreshold), len(realImgThreshold[0])), 
+                                           None, 0.1, 2.5, 0.85, 0.8, 0.9, True, 123456)
 
             # Get the Python & Rust results
             rust_results = actag_rust.decode_tags(realImgFilt, realQuads, min_range, max_range, horizontal_aperature, tag_family_name, bits_to_correct)
             python_results = decode_tags(np.array(realImgFilt), np.array(realQuads), sonar_params, tag_params, bits_to_correct)
 
-            # Make sure the same num of tags were detected
-            self.assertEqual(len(python_results), len(rust_results))
+            # Make sure the results match
+            self.helper_assert_decoded_tags_equal(python_results, rust_results)
 
-            # Make sure each tag matches
-            for i in range(len(python_results)):
-                python_tag = python_results[i]
-                rust_tag = rust_results[i]
-                
-                # Make sure the id matches
-                self.assertEqual(python_tag[0], rust_tag[0])
+    # This will make sure that both sides of the algorithm match exactly,
+    # all the way at the top level.
+    def test_run_detection(self):
+        # Load the test image
+        img_path = "../example_scripts/exampleSonarImage.png"
+        my_sonar_image = cv2.imread(img_path, cv2.IMREAD_GRAYSCALE)
 
-                # Make sure the corner locations match
-                python_corners = python_tag[1]
-                for j in range(1, 9):
-                    self.assertEqual(python_corners[int((j-1)/2)][(j-1)%2], rust_tag[j])
-                
-                # Make sure the range and azimuth locations match
-                python_range_azi = python_tag[2]
-                for j in range(9, 17):
-                    self.assertAlmostEqual(python_range_azi[int((j-9)/2)][(j-9)%2], rust_tag[j], places=15)
+        # Initialize the AcTag Detector for Python & Rust
+        python_detector = AcTag(min_range=0.1, max_range=1.5, horizontal_aperture=1.0472, tag_family="AcTag24h10", 
+                        tag_size=0.130628571428644, median_filter_kernel_radius=4, adaptive_threshold_kernel_radius=8, 
+                        adaptive_threshold_offset=1, quads_use_same_random_vals=True, use_optimized_rust_code=False)
+        rust_detector = AcTag(min_range=0.1, max_range=1.5, horizontal_aperture=1.0472, tag_family="AcTag24h10", 
+                        tag_size=0.130628571428644, median_filter_kernel_radius=4, adaptive_threshold_kernel_radius=8, 
+                        adaptive_threshold_offset=1, quads_use_same_random_vals=True, use_optimized_rust_code=True)
+        
+        # Get the results
+        python_results = python_detector.run_detection(my_sonar_image)
+        rust_results = rust_detector.run_detection(my_sonar_image)
+        print(python_results)
+        print(rust_results)
+
+        # Make sure they match
+        self.helper_assert_final_results_equal(python_results, rust_results)
 
 if __name__ == '__main__':
     unittest.main()

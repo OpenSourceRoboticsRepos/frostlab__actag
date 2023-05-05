@@ -14,9 +14,9 @@ def main():
     my_sonar_image = cv2.imread(img_path, cv2.IMREAD_GRAYSCALE)
 
     # Initialize the AcTag Detector
-    detector = AcTag(min_range=0.1, max_range=1.5, horizontal_aperture=1.0472, vertical_aperture=0.20944, tag_family="AcTag24h10", 
+    detector = AcTag(min_range=0.1, max_range=1.5, horizontal_aperture=1.0472, tag_family="AcTag24h10", 
                      tag_size=0.130628571428644, median_filter_kernel_radius=4, adaptive_threshold_kernel_radius=8, 
-                     adaptive_threshold_offset=1)
+                     adaptive_threshold_offset=1, quads_use_same_random_vals=True)
     
     # Detect tags in the image
     detected_tags = detector.run_detection(my_sonar_image)
