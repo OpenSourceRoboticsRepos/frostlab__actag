@@ -374,7 +374,9 @@ fn actag(_py: Python, m: &PyModule) -> PyResult<()> {
 
     // Add functions from the tag_detection module
     m.add_function(wrap_pyfunction!(tag_detection::parse_apriltag_family, m)?)?;
-    m.add_function(wrap_pyfunction!(tag_detection::detect_tags_from_family, m)?)?;
+    m.add_function(wrap_pyfunction!(tag_detection::get_data_bit_locations, m)?)?;
+    m.add_function(wrap_pyfunction!(tag_detection::check_quad_for_tag_python_wrap, m)?)?;
+    m.add_function(wrap_pyfunction!(tag_detection::decode_tags, m)?)?;
     m.add_function(wrap_pyfunction!(tag_detection::convert_tag_detections_to_range_azi_locations, m)?)?;
 
     // Return Ok

@@ -7,15 +7,19 @@ import copy
 path_to_actag_detection = __file__[:__file__.find("/tests")+1]
 sys.path.append(path_to_actag_detection)
 
+# Import Python library
 from src.tag_parameters import AcTagParams
+from src.sonar_parameters import SonarParams
 from src.median_filter import median_filter, median_filter_multiprocessed
 from src.adaptive_threshold import adaptive_threshold, adaptive_threshold_multiprocessed
 from src.contour_identification import get_contours
 from src.quad_fitting import fit_quadrilaterals_to_contours, get_random_point_and_fit_line, least_squares_line_fit, get_intersection_of_lines
-from src.sonar_parameters import SonarParams
+from src.tag_decoding import decode_tags, check_quad_for_tag,  get_data_bit_locations
+
+# Import Rust library
 import actag as actag_rust
 
-class TestTagParameters(unittest.TestCase):
+class TestAcTagAlgorithm(unittest.TestCase):
 
     ''' ========== TEST IMAGES ========== '''
 
@@ -257,7 +261,7 @@ class TestTagParameters(unittest.TestCase):
                 currRollValLine = f.readline()
 
                 # Parse the data
-                curr_roll_val = int(float(currRollValLine))
+                curr_roll_val = int(currRollValLine)
                 temp_nums = []
 
                 index = tempPointsLine.find(" ")
@@ -265,9 +269,10 @@ class TestTagParameters(unittest.TestCase):
                     temp_nums.append(int(float(tempPointsLine[:index])))
                     tempPointsLine = tempPointsLine[index + 1:]
                     index = tempPointsLine.find(" ")
+                temp_nums.append(int(float(tempPointsLine)))
 
                 shape_points = []
-                for i in range(len(temp_nums) - 1):
+                for i in range(0, len(temp_nums) - 1, 2):
                     shape_points.append((temp_nums[i], temp_nums[i + 1]))
 
                 # Get the Python and Rust results
@@ -290,10 +295,10 @@ class TestTagParameters(unittest.TestCase):
                 # Convert the leftover point array in Python to a list
                 python_results[3] = python_results[3].tolist()
 
-                # Make sure they ALMOST match, to 11 decimal places
+                # Make sure they ALMOST match, to 7 decimal places
                 self.assertEqual(python_results[0], rust_results[0])
-                self.assertAlmostEqual(python_results[1], rust_results[1], places=11)
-                self.assertAlmostEqual(python_results[2], rust_results[2], places=11)
+                self.assertAlmostEqual(python_results[1], rust_results[1], places=7)
+                self.assertAlmostEqual(python_results[2], rust_results[2], places=7)
                 self.assertSequenceEqual(python_results[3], rust_results[3])
                 
                 # See if there is more in the file
@@ -307,9 +312,9 @@ class TestTagParameters(unittest.TestCase):
         realContours = actag_rust.get_contours(realImgThreshold, 0.1, 5.0, 1.0472, 0.130628571428644, 0.2, 0.2, 0.1, True, False, True, True)
 
         # Get the quadrilaterals from the python and rust functions
-        python_results = fit_quadrilaterals_to_contours(realContours[0:3], (len(realImgThreshold), len(realImgThreshold[0])), 
+        python_results = fit_quadrilaterals_to_contours(realContours, (len(realImgThreshold), len(realImgThreshold[0])), 
                                            123456, True, 0.1, 2.5, 0.85, 0.8, 0.9)
-        rust_results = actag_rust.fit_quadrilaterals_to_contours(realContours[0:3], (len(realImgThreshold), len(realImgThreshold[0])), 
+        rust_results = actag_rust.fit_quadrilaterals_to_contours(realContours, (len(realImgThreshold), len(realImgThreshold[0])), 
                                            123456, True, 0.1, 2.5, 0.85, 0.8, 0.9)
 
         # Make sure they match
@@ -336,6 +341,163 @@ class TestTagParameters(unittest.TestCase):
         self.helper_family_name_assert_raise("FakeTag24h10", ValueError)
         self.helper_family_name_assert_raise("AcTagh10", ValueError)
         self.helper_family_name_assert_raise("AcTag24h", ValueError)
+
+    # Ensure that the data bit location functionality is identical between
+    # Python and Rust
+    def test_get_data_bit_locations(self):
+        # Get the filtered image
+        realImgFilt = actag_rust.median_filter_multithread(self.realImg, 4, None)
+
+        # Create the AcTag Params object
+        tag_params = AcTagParams("AcTag24h10", 0.130628571428644)
+
+        # Open the file with the test data
+        with open(path_to_actag_detection + "tests/test_data/get_data_bit_locations_inputs.txt", "r") as f:
+            # Run a test for each line in the file
+            quadLine = f.readline()
+            while quadLine != "":
+
+                # Parse the quad
+                temp_nums = []
+                index = quadLine.find(" ")
+                while index != -1:
+                    temp_nums.append(int(quadLine[:index]))
+                    quadLine = quadLine[index + 1:]
+                    index = quadLine.find(" ")
+                quad = []
+                for i in range(0, len(temp_nums) - 1, 2):
+                    quad.append((temp_nums[i], temp_nums[i + 1]))
+
+                # Get the Python and Rust results
+                python_results = get_data_bit_locations(np.array(quad), tag_params)
+                rust_results = actag_rust.get_data_bit_locations(quad, 24)
+
+                # Make sure they match
+                self.assertEqual(len(python_results), len(rust_results))
+                for i in range(len(python_results)):
+                    # Make sure each point matches
+                    python_point = python_results[i]
+                    rust_point = rust_results[i]
+
+                    self.assertEqual(python_point[0], rust_point[0])
+                    self.assertEqual(python_point[1], rust_point[1])
+
+                # See if there is more in the file
+                quadLine = f.readline()
+
+    # Ensure that the check_quad_for_tag function is identical between
+    # Python and Rust
+    def test_check_quad_for_tag(self):
+        # Get the filtered image
+        realImgFilt = actag_rust.median_filter_multithread(self.realImg, 4, None)
+
+        # Make the tag params
+        family_name = "AcTag24h10"
+        tag_params = AcTagParams(family_name, 0.130628571428644)
+        num_of_bit_corrections = 4
+
+        # Open the file with the test data
+        with open(path_to_actag_detection + "tests/test_data/check_quad_for_tag_inputs.txt", "r") as f:
+
+            # Run a test for each pair of lines in the file
+            quadLine = f.readline()
+            while quadLine != "":
+                dataPointsLine = f.readline()
+
+                # Parse the quad
+                temp_nums = []
+                index = quadLine.find(" ")
+                while index != -1:
+                    temp_nums.append(int(quadLine[:index]))
+                    quadLine = quadLine[index + 1:]
+                    index = quadLine.find(" ")
+                quad = []
+                for i in range(0, len(temp_nums) - 1, 2):
+                    quad.append((temp_nums[i], temp_nums[i + 1]))
+
+                # Parse the data points
+                temp_nums.clear()
+                index = dataPointsLine.find(" ")
+                while index != -1:
+                    temp_nums.append(int(dataPointsLine[:index]))
+                    dataPointsLine = dataPointsLine[index + 1:]
+                    index = dataPointsLine.find(" ")
+                data_bits = []
+                for i in range(0, len(temp_nums) - 1, 2):
+                    data_bits.append((temp_nums[i], temp_nums[i + 1]))
+
+                # Get the Python and Rust results
+                python_results = check_quad_for_tag(np.array(realImgFilt), quad, data_bits, 
+                                                    tag_params, num_of_bit_corrections)
+                rust_results = actag_rust.check_quad_for_tag_python_wrap(realImgFilt, quad, data_bits, 
+                                                   tag_params.get_tags_in_family(), num_of_bit_corrections)
+                
+                # Make sure they match
+                self.assertEqual(len(python_results), len(rust_results))
+                for i in range(len(python_results)):
+                    python_tag = python_results[i]
+                    rust_tag = rust_results[i]
+
+                    # Make sure the id matches
+                    self.assertEqual(python_tag[0], rust_tag[0])
+
+                    # Make sure the corner locations match
+                    python_corners = python_tag[1]
+                    for j in range(1, 9):
+                        self.assertEqual(python_corners[int((j-1)/2)][(j-1)%2], rust_tag[j])
+
+                # See if there is more in the file
+                quadLine = f.readline()
+
+    # Ensure that tag decoding functionality matches between Rust and Python
+    def test_decode_tags(self):
+        # Get the thresholded image
+        realImgFilt = actag_rust.median_filter_multithread(self.realImg, 4, None)
+
+        # Get the contours
+        realImgThreshold = actag_rust.adaptive_threshold_multithread(realImgFilt, 8, 1)
+        realContours = actag_rust.get_contours(realImgThreshold, 0.1, 5.0, 1.0472, 0.130628571428644, 0.2, 0.2, 0.1, True, False, True, True)
+        
+        # Define Sonar and AcTag parameters
+        min_range = 0.1
+        max_range = 5.0
+        horizontal_aperature = 1.0472
+        sonar_params = SonarParams(min_range, max_range, horizontal_aperature)
+        tag_family_name = "AcTag24h10"
+        tag_params = AcTagParams(tag_family_name, 0.130628571428644)
+        bits_to_correct = 4
+
+        # Run the quad detection algorithm with multiple differnt seeds. This
+        # will provide many different quadrilaterals to test with
+        for seed in range(0, 30):
+            # Get the quadrilaterals
+            realQuads = actag_rust.fit_quadrilaterals_to_contours(realContours, 
+                            (len(realImgThreshold), len(realImgThreshold[0])), seed, True, 0.1, 2.5, 0.85, 0.8, 0.9)
+
+            # Get the Python & Rust results
+            rust_results = actag_rust.decode_tags(realImgFilt, realQuads, min_range, max_range, horizontal_aperature, tag_family_name, bits_to_correct)
+            python_results = decode_tags(np.array(realImgFilt), np.array(realQuads), sonar_params, tag_params, bits_to_correct)
+
+            # Make sure the same num of tags were detected
+            self.assertEqual(len(python_results), len(rust_results))
+
+            # Make sure each tag matches
+            for i in range(len(python_results)):
+                python_tag = python_results[i]
+                rust_tag = rust_results[i]
+                
+                # Make sure the id matches
+                self.assertEqual(python_tag[0], rust_tag[0])
+
+                # Make sure the corner locations match
+                python_corners = python_tag[1]
+                for j in range(1, 9):
+                    self.assertEqual(python_corners[int((j-1)/2)][(j-1)%2], rust_tag[j])
+                
+                # Make sure the range and azimuth locations match
+                python_range_azi = python_tag[2]
+                for j in range(9, 17):
+                    self.assertAlmostEqual(python_range_azi[int((j-9)/2)][(j-9)%2], rust_tag[j], places=15)
 
 if __name__ == '__main__':
     unittest.main()

@@ -1,7 +1,8 @@
 use std::{ops::Mul, fs::File, io::Read};
-use nalgebra::{linalg::SVD, Matrix, Const, ArrayStorage, matrix, Matrix3xX};
+use nalgebra::{linalg::SVD, matrix, Matrix3xX};
 use substring::Substring;
-
+use rug::float::Round;
+use rug::Float;
 use pyo3::prelude::*;
 use pyo3::exceptions::{PyException, PyValueError, PyFileNotFoundError};
 
@@ -197,198 +198,80 @@ pub fn parse_apriltag_family(tag_family: String) -> PyResult<Vec<Vec<i32>>> {
     Ok(all_tags_lut)
 }
 
-// Helper function that makes a thetas vector (like linspace in python)
-fn make_thetas_vector(fov_degrees: f64, num_angles: u64) -> Vec<f64> {
-    // Initialize theta angles
-    let min_theta = -(fov_degrees as f64) / 2.0;
-    let max_theta = fov_degrees as f64 / 2.0;
-
-    // Make the theta vector
-    let mut thetas = Vec::new();
-    let mut index = max_theta;
-    let step_value = (max_theta.abs() + min_theta.abs()) / (num_angles as f64 - 1.0);
-    let mut iterations = 0;
-    while iterations < num_angles {
-        thetas.push(index);
-        index -= step_value;
-        iterations += 1;
-    }
-    thetas
-}
-
-// Helper function that makes a ranges vector (like linspace in python)
-fn make_ranges_vector(num_ranges: u64, min_range: f64, max_range: f64) -> Vec<f64> {
-    // Make ranges vector
-    let mut ranges = Vec::new();
-    let mut index = max_range;
-    let step_value = (max_range - min_range) / (num_ranges as f64 - 1.0);
-    let mut iterations = 0;
-    while iterations < num_ranges {
-        ranges.push(index);
-        index -= step_value;
-        iterations += 1;
-    }
-    ranges
-}
-
-/// '''
-/// This helper function converts quad points into sonar points.
-/// 
-/// Arguments: points - a vector with all of the quad points
-///            num_ranges - the number of ranges in the sonar data
-///            num_angles - the number of angles in the sonar data
-///            fov_degrees - the field of view of the sonar in degrees
-///            min_range - the minimum range of the sonar data
-///            max_range - the maximum range of the sonar data
-///
-/// Returns: Vec<(f64, f64)> - The sonar points that correspond to the quad points
-/// '''
-pub fn get_sonar_points(points: &Vec<(i64, i64)>, num_ranges: u64, num_angles: u64,
-                        fov_degrees: f64, min_range: f64, max_range: f64) -> Vec<(f64, f64)> {
-    // Get the thetas and ranges vectors
-    let thetas = make_thetas_vector(fov_degrees, num_angles);
-    let ranges = make_ranges_vector(num_ranges, min_range, max_range);
-
-    // Create a vector to hold the sonar points
-    let mut sonar_points = Vec::new();
-
-    // Iterate through the points and convert them to sonar points
-    for (_i, point) in points.iter().enumerate() {
-        // Image rows and columns start from top left, so the maximum range is the 0 index
-        let r = ranges[point.0 as usize];
-
-        // Angles are as expected, so the minimum angle is the 0 index
-        let th = thetas[point.1 as usize];
-
-        // Convert to sonar coordinates (The origin, or (0, 0) is the center of the sonar)
-        let x = r * th.to_radians().sin();
-        let y = r * th.to_radians().cos(); // Flip y axis to match image (negative to the left, positive to the right, rather than the other way around)
-
-        // Rotate point so that the sonar is facing north in the axis of the image
-        sonar_points.push((-x, y));
-    }
-    sonar_points
-}
-
-/// '''
-/// This helper function gets a homography matrix from the ideal tag corners
-/// into the sonar frame.
-/// 
-/// Arguments: sonar_pts - a vector with the sonar points of the four corners of the tag
-///            data_bits - the number of data bits in the tag
-///
-/// Returns: Matrix<f64, Const<3>, Const<3>, ArrayStorage<f64, 3, 3>> - the homography matrix
-/// '''
-pub fn get_homography(sonar_pts: Vec<(f64, f64)>, data_bits: u64) -> Matrix<f64, Const<3>, Const<3>, ArrayStorage<f64, 3, 3>> {
-    let tag_dim = (data_bits + 4) / 4;
-    let tag_points = matrix![
-        2.0, 2.0, (tag_dim - 2) as f64, (tag_dim - 2) as f64;
-        2.0, (tag_dim - 2) as f64, (tag_dim - 2) as f64, 2.0;
-        1.0, 1.0, 1.0, 1.0];
-    let sonar_points = matrix![
-        sonar_pts[0].0, sonar_pts[1].0, sonar_pts[2].0, sonar_pts[3].0;
-        sonar_pts[0].1, sonar_pts[1].1, sonar_pts[2].1, sonar_pts[3].1;
+// Get the homography matrix that maps the tag into the sonar image,
+// then use that homography matrix to map the tag data bit locations into the sonar image
+#[pyfunction]
+pub fn get_data_bit_locations(quad: Vec<(i64, i64)>, data_bits: u64) -> Vec<(u64, u64)> {
+    // Given the tag parameters, determine the coordinates of the tag corners
+    let tag_pixels_across = (data_bits + 4) / 4;
+    let tag_corner_coordinates = matrix![
+        2.0, 2.0, (tag_pixels_across - 2) as f64, (tag_pixels_across - 2) as f64;
+        2.0, (tag_pixels_across - 2) as f64, (tag_pixels_across - 2) as f64, 2.0;
         1.0, 1.0, 1.0, 1.0];
 
-    // The equation we need to solve for the homograph is Y = H @ X or sonar_points = homography @ tag_points
-    let tag_points_inv = SVD::new(tag_points, true, true).pseudo_inverse(1e-13).unwrap();
-    let homography = sonar_points * tag_points_inv;
-    homography
-}
+    // Ensure the tag corner coordinates from the image are in the correct format
+    let sonar_image_coordinates = matrix![
+        quad[0].0 as f64, quad[1].0 as f64, quad[2].0 as f64, quad[3].0 as f64;
+        quad[0].1 as f64, quad[1].1 as f64, quad[2].1 as f64, quad[3].1 as f64;
+        1.0, 1.0, 1.0, 1.0];
 
-/// '''
-/// This helper function gets the image coordinates of the data bits for a tag.
-/// 
-/// Arguments: homography - 3 by 3 homography matrix
-///            data_bits - the number of data bits in the tag
-///            num_ranges - the number of ranges in the sonar data
-///            num_angles - the number of angles in the sonar data
-///            fov_degrees - the field of view of the sonar in degrees
-///            min_range - the minimum range of the sonar data
-///            max_range - the maximum range of the sonar data
-///
-/// Returns: Vec<(f64, f64)> - img coords of the tag data bits
-/// '''
-pub fn get_img_coords(homography: Matrix<f64, Const<3>, Const<3>, ArrayStorage<f64, 3, 3>>, data_bits: u64, 
-                      num_ranges: u64, num_angles: u64, fov_degrees: f64, min_range: f64, max_range: f64) -> Vec<(u64, u64)> {
+    // Solve for the homography where sonar_coords = H @ tag_coords, so H = sonar_coords @ pinv(tag_coords)
+    let tag_points_inv = SVD::new(tag_corner_coordinates, true, true).pseudo_inverse(1e-13).unwrap();
+    let mut h = sonar_image_coordinates * tag_points_inv;
+
+    // Round homography to 8 decimal places, so that it's identical to Python
+    for i in 0..h.len() {
+        h[i] = (h[i] * 1e8 as f64).round() / 1e8; 
+    }
+
+    // Create the array of data bit locations in the tag image
     let tag_dim = (data_bits + 4) / 4;
-    let mut tag_points = Matrix3xX::from_element(data_bits as usize, 1.0);
+    let mut data_bit_tag_coords = Matrix3xX::from_element(data_bits as usize, 1.0);
     let mut col_idx = 0;
-
-    // Get all of the centers of the data bits in the tag, starting in the bottom left and working around the edge clockwise
     for i in 0..(tag_dim-1) {
-        tag_points[col_idx] = 0.5;
-        tag_points[1 + col_idx] = 0.5 + (i as f64);
+        data_bit_tag_coords[col_idx] = 0.5;
+        data_bit_tag_coords[1 + col_idx] = 0.5 + (i as f64);
         col_idx += 3;
     }
     for i in 0..(tag_dim-1) {
-        tag_points[col_idx] = 0.5 + (i as f64);
-        tag_points[1 + col_idx] = (tag_dim as f64) - 0.5;
+        data_bit_tag_coords[col_idx] = 0.5 + (i as f64);
+        data_bit_tag_coords[1 + col_idx] = (tag_dim as f64) - 0.5;
         col_idx += 3;
     }
     for i in 0..(tag_dim-1) {
-        tag_points[col_idx] = (tag_dim as f64) - 0.5;
-        tag_points[1 + col_idx] = (tag_dim as f64) - 0.5 - (i as f64);
+        data_bit_tag_coords[col_idx] = (tag_dim as f64) - 0.5;
+        data_bit_tag_coords[1 + col_idx] = (tag_dim as f64) - 0.5 - (i as f64);
         col_idx += 3;
     }
     for i in 0..(tag_dim-1) {
-        tag_points[col_idx] = (tag_dim as f64) - 0.5 - (i as f64);
-        tag_points[1 + col_idx] = 0.5;
+        data_bit_tag_coords[col_idx] = (tag_dim as f64) - 0.5 - (i as f64);
+        data_bit_tag_coords[1 + col_idx] = 0.5;
         col_idx += 3;
     }
 
-    // Convert the tag points to image points
-    let img_points = homography.mul(&tag_points);
+    // Map the data bit locations into the sonar image
+    let data_bit_sonar_img_vals = h.mul(&data_bit_tag_coords);
 
-    // Get the thetas and ranges vectors
-    let thetas = make_thetas_vector(fov_degrees, num_angles);
-    let ranges = make_ranges_vector(num_ranges, min_range, max_range);
-
-    let mut img_coords = Vec::new();
+    // Round to nearest integer values and return
+    let mut data_bit_sonar_img_vals_rounded = Vec::new();
     for i in 0..data_bits {
-        let x = img_points[(3*i) as usize];
-        let y = img_points[(3*i+1) as usize];
-        let r = (x.powi(2) + y.powi(2)).sqrt();
-        let th = y.atan2(x).to_degrees() - 90.0;
-        
-        // Do elementwise subtraction
-        let mut ranges_temp = Vec::new();
-        for i in 0..ranges.len() {
-            ranges_temp.push((ranges[i] - r).abs());
-        }
-        let mut thetas_temp = Vec::new();
-        for i in 0..thetas.len() {
-            thetas_temp.push((thetas[i] - th).abs());
-        }
-
-        // Find the minimums
-        let mut r_idx = 0;
-        let mut r_min = ranges_temp[0];
-        let mut th_idx = 0;
-        let mut th_min = thetas_temp[0];
-        for i in 1..ranges_temp.len() {
-            if ranges_temp[i] < r_min {
-                r_idx = i;
-                r_min = ranges_temp[i];
-            }
-        }
-        for i in 1..thetas_temp.len() {
-            if thetas_temp[i] < th_min {
-                th_idx = i;
-                th_min = thetas_temp[i];
-            }
-        }
-
-        img_coords.push((r_idx as u64, th_idx as u64));
+        let x = data_bit_sonar_img_vals[(3*i) as usize];
+        let y = data_bit_sonar_img_vals[(3*i+1) as usize];
+        let x_rounded = Float::with_val(64, x);
+        let y_rounded = Float::with_val(64, y);
+        data_bit_sonar_img_vals_rounded.push((x_rounded.to_u32_saturating_round(Round::Nearest).unwrap() as u64, 
+                                              y_rounded.to_u32_saturating_round(Round::Nearest).unwrap() as u64));
     }
-    img_coords
+
+    // Return the data bit locations in the sonar image
+    data_bit_sonar_img_vals_rounded
 }
 
 /// '''
 /// Takes a filtered image, corner points of a quad, the corresponding data bits, 
 /// and all of the tags in the family, and returns the detected tags in the quad.
 ///
-/// Arguments: filtered_img - the filtered image to decode the potential tag from
+/// Arguments: img - the filtered image to decode the potential tag from
 ///            corner_points - the four corner points of the potential tag
 ///            data_bit_cords - the image coordinates of the data bits for the potential tag
 ///            tags_in_family - all of the tag in the family (as their data bits), including
@@ -401,12 +284,12 @@ pub fn get_img_coords(homography: Matrix<f64, Const<3>, Const<3>, ArrayStorage<f
 ///                          first point, followed by the column value of the first point, and then
 ///                          followed by the second, third and fourth points in the same way.
 /// '''
-pub fn decode_tag(filtered_img: &Vec<Vec<i32>>, mut corner_points: Vec<(i64, i64)>, data_bit_cords: &Vec<(u64, u64)>,
+pub fn check_quad_for_tag(img: &Vec<Vec<i32>>, mut corner_points: Vec<(i64, i64)>, data_bit_cords: &Vec<(u64, u64)>,
                   tags_in_family: &Vec<Vec<i32>>, bit_corrections_allowed: u64) -> Vec<Vec<u64>> {
 
     // Get rows and columns
-    let rows = filtered_img.len();
-    let cols = filtered_img[0].len();
+    let rows = img.len();
+    let cols = img[0].len();
 
     // Find distances between each pair of data bits
     let mut distances = Vec::new();
@@ -443,7 +326,7 @@ pub fn decode_tag(filtered_img: &Vec<Vec<i32>>, mut corner_points: Vec<(i64, i64
                 // If the pixel is in the image
                 if r < (rows as i64) && r >= 0 && c < (cols as i64) && c >= 0{
                     // Add the pixel value to the mean value
-                    total_value += filtered_img[r as usize][c as usize];
+                    total_value += img[r as usize][c as usize];
                     total_pixel_count += 1;
                 }
             }
@@ -463,7 +346,7 @@ pub fn decode_tag(filtered_img: &Vec<Vec<i32>>, mut corner_points: Vec<(i64, i64
                 // If the pixel is in the image
                 if r < (rows as i64) && r >= 0 && c < (cols as i64) && c >= 0 {
                     // Add the pixel value to the mean value
-                    total_value_bit += filtered_img[r as usize][c as usize];
+                    total_value_bit += img[r as usize][c as usize];
                     total_pixel_count_bit += 1;
                 }
             }
@@ -533,6 +416,13 @@ pub fn decode_tag(filtered_img: &Vec<Vec<i32>>, mut corner_points: Vec<(i64, i64
     decoded_tags
 }
 
+// Same as check_quad_for_tag(), but acts as a wrapper so that python can call it for test cases
+#[pyfunction]
+pub fn check_quad_for_tag_python_wrap(img: Vec<Vec<i32>>, corner_points: Vec<(i64, i64)>, data_bit_cords: Vec<(u64, u64)>,
+                  tags_in_family: Vec<Vec<i32>>, bit_corrections_allowed: u64) -> Vec<Vec<u64>> {
+    check_quad_for_tag(&img, corner_points, &data_bit_cords, &tags_in_family, bit_corrections_allowed)
+}
+
 /// '''
 /// Takes a filtered image and list of quads, and returns all
 /// of the successfully decoded tags.
@@ -555,25 +445,85 @@ pub fn decode_tag(filtered_img: &Vec<Vec<i32>>, mut corner_points: Vec<(i64, i64
 ///                          followed by the second, third and fourth points in the same way.
 /// '''
 pub fn tag_detection(filtered_img: &Vec<Vec<i32>>, quads: Vec<Vec<(i64, i64)>>, 
-                     tags_in_family: &Vec<Vec<i32>>, bit_corrections_allowed: u64, mut horizontal_aperture: f64, 
-                     min_range: f64, max_range: f64, data_bits: u64) -> Vec<Vec<u64>> {
-    // Convert horizontal aperture to degrees
-    horizontal_aperture = horizontal_aperture.to_degrees();
+                     tags_in_family: &Vec<Vec<i32>>, bit_corrections_allowed: u64,
+                     data_bits: u64) -> Vec<Vec<u64>> {
 
     // For each quad, try to decode a tag
     let mut decoded_tags = Vec::new();
     for (_i, quad) in quads.into_iter().enumerate() {
-        let spts = get_sonar_points(&quad, filtered_img.len() as u64, 
-                                         filtered_img[0].len() as u64, horizontal_aperture, min_range, max_range);
-        let h = get_homography(spts, data_bits);
-        let cds = get_img_coords(h, data_bits, filtered_img.len() as u64, 
-                                         filtered_img[0].len() as u64, horizontal_aperture, min_range, max_range);
-        let mut tags_detected = decode_tag(filtered_img, quad, &cds, tags_in_family, bit_corrections_allowed);
+        let quad_c = quad.clone();
+
+        // Get data bit locations
+        let cds = get_data_bit_locations(quad, data_bits);
+        
+        // Check if the quad contains a tag
+        let mut tags_detected = check_quad_for_tag(filtered_img, quad_c, &cds, tags_in_family, bit_corrections_allowed);
+        
         if tags_detected.len() > 0 {
             decoded_tags.append(& mut tags_detected);
         }
     }
     decoded_tags
+}
+
+/// '''
+/// Takes the detected tags and appends the range and azimuth information for each of the points.
+///
+/// Arguments: detected_tags - A vector that contains the decoded tags. Each tag is a vector, with
+///                          the first element being the tag_id, followed by the row value of the 
+///                          first point, followed by the column value of the first point, and then
+///                          followed by the second, third and fourth points in the same way.
+///            img_shape - the shape of the image in (rows, cols) format.
+///            min_range - the minimum range setting of the sonar.
+///            max_range - the maximum range setting of the sonar.
+///            horizontal_aperture - the horizontal aperture of the sonar in radians.
+///
+/// Returns: Vec<Vec<u64>> - A vector that contains the decoded tags. Each tag is a vector, followed 
+///                          by the row value of the first point, followed by the column value of the 
+///                          first point, and then followed by the second, third and fourth points in 
+///                          the same way. This is then followed by the range and azimuth values of the 
+///                          first, second, third, and fourth points.
+/// '''
+#[pyfunction]
+pub fn convert_tag_detections_to_range_azi_locations(detected_tags: Vec<Vec<u64>>, img_shape: (i64, i64), 
+                                                     min_range: f64, max_range: f64, mut horizontal_aperture: f64) -> Vec<Vec<f64>> {
+    // Convert horizontal_aperture to degrees
+    horizontal_aperture = horizontal_aperture.to_degrees();
+    
+    // Extract number of rows and columns
+    let range_bins = img_shape.0;
+    let azi_bins = img_shape.1;
+
+    // Initialize arrays
+    let mut list_tags_converted: Vec<Vec<f64>> = Vec::new();
+
+    // For each tag in decoded_tags
+    for i in 0..detected_tags.len() {
+        // Make the tag converted array, starting from the provided tag array
+        let mut tag_converted = Vec::new();
+        for j in 0..detected_tags[i].len() {
+            tag_converted.push(detected_tags[i][j] as f64);
+        }
+
+        // For each corner, find range & azimuth
+        for j in 0..4 {
+            // Range
+            let x_val = detected_tags[i][(2*j)+1];
+            let step: f64 = (max_range - min_range) / (range_bins as f64 - 1.0);
+            let range: f64 = (max_range) - ((x_val as f64) * step);
+            tag_converted.push(range);
+
+            // Azimuth
+            let y_val = detected_tags[i][(2*j)+2];
+            let step = horizontal_aperture / (azi_bins as f64 - 1.0);
+            let azimuth: f64 = (horizontal_aperture / 2.0) - ((y_val as f64) * step);
+            tag_converted.push(azimuth.to_radians());
+        }
+
+        // Add the result to the list_tags_converted vector
+        list_tags_converted.push(tag_converted);
+    }
+    list_tags_converted
 }
 
 /// '''
@@ -585,12 +535,12 @@ pub fn tag_detection(filtered_img: &Vec<Vec<i32>>, quads: Vec<Vec<(i64, i64)>>,
 /// Arguments: filtered_img - the filtered image to decode the potential tag from
 ///            quads - each of the quads (with their four corner points) which will be 
 ///                    potentially decoded as tags
+///            min_range - the minimum range of the sonar
+///            max_range - the maximum range of the sonar
+///            horizontal_aperture - the horizontal aperture of the sonar in radians
 ///            tag_family - name of the AprilTag family to look for in the sonar imagery
 ///            bit_corrections_allowed - the maximum number of data bit errors to correct
 ///                                      when decoding tags
-///            horizontal_aperture - the horizontal aperture of the sonar in radians
-///            min_range - the minimum range of the sonar
-///            max_range - the maximum range of the sonar
 ///
 /// Returns: Result<Vec<Vec<i32>>, String> - A Result, with a vector on success, and a String on 
 ///                          failure. A vector that contains the decoded tags. Each tag is a vector, with
@@ -599,9 +549,9 @@ pub fn tag_detection(filtered_img: &Vec<Vec<i32>>, quads: Vec<Vec<(i64, i64)>>,
 ///                          followed by the second, third and fourth points in the same way.
 /// '''
 #[pyfunction]
-pub fn detect_tags_from_family(filtered_img: Vec<Vec<i32>>, quads: Vec<Vec<(i64, i64)>>, tag_family: String, 
-                               bit_corrections_allowed: u64, horizontal_aperture: f64, min_range: f64, 
-                               max_range: f64) -> Vec<Vec<u64>> {   
+pub fn decode_tags(filtered_img: Vec<Vec<i32>>, quads: Vec<Vec<(i64, i64)>>, min_range: f64, 
+                   max_range: f64, horizontal_aperture: f64, tag_family: String, 
+                   bit_corrections_allowed: u64) -> Vec<Vec<f64>> {   
 
     // Get LUT for the tags in the family
     let tags_in_family = parse_apriltag_family(tag_family.clone()).expect("Error parsing AprilTag family.");
@@ -632,68 +582,6 @@ pub fn detect_tags_from_family(filtered_img: Vec<Vec<i32>>, quads: Vec<Vec<(i64,
     } 
 
     // Run the tag detection algorithm
-    tag_detection(&filtered_img, quads, &tags_in_family, bit_corrections_allowed, horizontal_aperture, min_range, max_range, num_data_bits)
-}
-
-
-/// '''
-/// Takes a filtered image, list of quads, AprilTag family, and assorted other information,
-/// and returns all of the successfully decoded tags.
-/// 
-/// This function mainly serves as a bridge between the Rust and Python code.
-///
-/// Arguments: detected_tags - A vector that contains the decoded tags. Each tag is a vector, with
-///                          the first element being the tag_id, followed by the row value of the 
-///                          first point, followed by the column value of the first point, and then
-///                          followed by the second, third and fourth points in the same way.
-///            img_shape - the shape of the image in (rows, cols) format.
-///            min_range - the minimum range setting of the sonar.
-///            max_range - the maximum range setting of the sonar.
-///            horizontal_aperture - the horizontal aperture of the sonar in radians.
-///
-/// Returns: Vec<Vec<u64>> - A vector that contains the decoded tags. Each tag is a vector, with
-///                          the first element being the tag_id, followed by the range values of the 
-///                          first, second, third, and fourth points. This is followed by the azimuth
-///                          values of the first, second, third, and fourth points
-/// '''
-#[pyfunction]
-pub fn convert_tag_detections_to_range_azi_locations(detected_tags: Vec<Vec<u64>>, img_shape: (i64, i64), 
-                                                     min_range: f64, max_range: f64, mut horizontal_aperture: f64) -> Vec<Vec<f64>> {
-    // Convert horizontal_aperture to degrees
-    horizontal_aperture = horizontal_aperture.to_degrees();
-    
-    // Extract number of rows and columns
-    let range_bins = img_shape.0;
-    let azi_bins = img_shape.1;
-
-    // Initialize arrays
-    let mut list_tags_converted: Vec<Vec<f64>> = Vec::new();
-
-    // For each tag in decoded_tags
-    for i in 0..detected_tags.len() {
-        // Make the tag converted array
-        let mut tag_converted = Vec::new();
-
-        // Add the tag id to the detect tag ids array
-        tag_converted.push(detected_tags[i][0] as f64);
-
-        // For each corner, find range
-        for j in 0..4 {
-            let x_val = detected_tags[i][(2*j)+1];
-            let step: f64 = (max_range - min_range) / (range_bins as f64);
-            let range: f64 = (max_range - (step / 2.0)) - ((x_val as f64) * step);
-            tag_converted.push(range);
-        }
-        // For each corner, find azimuth
-        for j in 0..4 {
-            let y_val = detected_tags[i][(2*j)+2];
-            let step: f64 = horizontal_aperture / (azi_bins as f64);
-            let azimuth: f64 = ((horizontal_aperture / 2.0) - (step / 2.0)) - ((y_val as f64) * step);
-            tag_converted.push(azimuth.to_radians());
-        }
-
-        // Add the result to the list_tags_converted vector
-        list_tags_converted.push(tag_converted);
-    }
-    list_tags_converted
+    let tags_detected = tag_detection(&filtered_img, quads, &tags_in_family, bit_corrections_allowed, num_data_bits);
+    convert_tag_detections_to_range_azi_locations(tags_detected, (filtered_img.len() as i64, filtered_img[0].len() as i64), min_range, max_range, horizontal_aperture)
 }

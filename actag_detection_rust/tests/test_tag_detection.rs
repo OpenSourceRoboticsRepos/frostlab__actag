@@ -1,119 +1,7 @@
 use actag::tag_detection::*;
-use float_cmp::approx_eq;
-use nalgebra::{Matrix3, Matrix, Const, ArrayStorage};
 
 #[test]
-fn test_get_sonar_points() {
-    // ========== Test 1 ==========
-    // Define the point vector
-    let points = Vec::from(vec![(153, 204), (118, 231), (130, 281), (166, 260)]);
-
-    // Run the function
-    let results = get_sonar_points(&points, 531, 512, 60.0, 0.1, 1.5);
-
-    // Define the expected result
-    let expected = Vec::from(vec![(-0.11544075222037824, 1.0897516173817654), 
-                                         (-0.0596373185372092, 1.1868044339284358), 
-                                         (0.06041361458383791, 1.1550248846859357), 
-                                         (0.009788991111896054, 1.0614642971122004)]); 
-    
-    // Check the results
-    assert!( approx_eq!(f64, results[0].0, expected[0].0, epsilon = 1e-13));
-    assert!( approx_eq!(f64, results[0].1, expected[0].1, epsilon = 1e-13));
-    assert!( approx_eq!(f64, results[1].0, expected[1].0, epsilon = 1e-13));
-    assert!( approx_eq!(f64, results[1].1, expected[1].1, epsilon = 1e-13));
-    assert!( approx_eq!(f64, results[2].0, expected[2].0, epsilon = 1e-13));
-    assert!( approx_eq!(f64, results[2].1, expected[2].1, epsilon = 1e-13));
-    assert!( approx_eq!(f64, results[3].0, expected[3].0, epsilon = 1e-13));
-    assert!( approx_eq!(f64, results[3].1, expected[3].1, epsilon = 1e-13));
-}
-
-#[test]
-fn test_get_homography() {
-    // Define the sonar_pts vector
-    let sonar_pts = Vec::from(vec![(0.15899791598932966, 1.2149231000508407), 
-        (0.1871802629081971, 1.1841654654820906), (0.1094190111861822, 1.1965167779397656), 
-        (0.0063586339743782125, 1.241115786918636)]); 
-
-    // Run the function
-    let results = get_homography(sonar_pts, 24);
-
-    // Define the expected result
-    let expected: Matrix<f64, Const<3>, Const<3>, ArrayStorage<f64, 3, 3>> = Matrix3::new(
-        -0.038400095, 0.021873789, 0.17333102,
-        0.006423991, -0.012559455, 1.2306542,
-        1.4901161e-08, 0.0, 0.99999994);
-    
-    // Check the results
-    assert!( approx_eq!(f64, results[0], expected[0], epsilon = 1e-6));
-    assert!( approx_eq!(f64, results[1], expected[1], epsilon = 1e-6));
-    assert!( approx_eq!(f64, results[2], expected[2], epsilon = 1e-6));
-    assert!( approx_eq!(f64, results[3], expected[3], epsilon = 1e-6));
-    assert!( approx_eq!(f64, results[4], expected[4], epsilon = 1e-6));
-    assert!( approx_eq!(f64, results[5], expected[5], epsilon = 1e-6));
-    assert!( approx_eq!(f64, results[6], expected[6], epsilon = 1e-6));
-    assert!( approx_eq!(f64, results[7], expected[7], epsilon = 1e-6));
-}
-
-#[test]
-fn test_get_img_coords() {
-    // ========== Test 1 ==========
-    // Define the homography matrix
-    let homography: Matrix<f64, Const<3>, Const<3>, ArrayStorage<f64, 3, 3>> = Matrix3::new(
-        0.015352498,-0.008132851,0.07858115,
-        0.0060327156,0.0065817134,1.0590593,
-        1.4901161e-08,0.0,0.99999994);
-
-    // Run the function
-    let results = get_img_coords(homography, 24, 531, 512,
-                                      60.0, 0.1, 1.5);
-
-    // Define the expected result
-    let expected = Vec::from(vec![
-        (163, 293),(161, 289),(159, 285),(156, 281),(154, 278),(152, 274),(149, 270),(147, 277),(144, 283),(142, 290),(139, 296),(136, 303),(133, 309),(135, 313),(138, 317),(140, 320),(142, 324),(144, 328),(146, 332),(149, 326),(152, 319),(155, 313),(158, 306),(161, 300)]);
-    
-    // Check the results
-    assert_eq!(results, expected);
-
-    // ========== Test 2 ==========
-    // Define the homography matrix
-    let homography: Matrix<f64, Const<3>, Const<3>, ArrayStorage<f64, 3, 3>> = Matrix3::new(
-        -0.015762603,-0.0032352242,0.1708805,
-        0.0023775504,-0.010288457,1.1315571,
-        1.4901161e-08,0.0,0.99999994);
-
-    // Run the function
-    let results = get_img_coords(homography, 24, 531, 512,
-                                      60.0, 0.1, 1.5);
-
-    // Define the expected result
-    let expected = Vec::from(vec![
-        (137, 325),(141, 324),(145, 323),(149, 323),(153, 322),(157, 321),(161, 320),(161, 313),(160, 306),(160, 298),(160, 291),(159, 284),(159, 277),(155, 278),(151, 279),(147, 281),(143, 282),(139, 283),(135, 284),(135, 291),(136, 298),(136, 304),(136, 311),(137, 318)]);
-    
-    // Check the results
-    assert_eq!(results, expected);
-
-    // ========== Test 3 ==========
-    // Define the homography matrix
-    let homography: Matrix<f64, Const<3>, Const<3>, ArrayStorage<f64, 3, 3>> = Matrix3::new(
-        -0.016894693,0.040932946,-0.111588635,
-        -0.031244863,-0.010444473,1.2685139,
-        1.4901161e-08,0.0,0.99999994);
-
-    // Run the function
-    let results = get_img_coords(homography, 24, 531, 512,
-                                      60.0, 0.1, 1.5);
-
-    // Define the expected result
-    let expected = Vec::from(vec![
-        (94, 217),(99, 232),(103, 248),(107, 265),(111, 281),(114, 298),(116, 315),(128, 310),(141, 304),(153, 298),(165, 292),(178, 285),(190, 277),(186, 257),(182, 238),(177, 219),(172, 200),(166, 182),(159, 164),(149, 174),(138, 183),(127, 192),(116, 201),(105, 209)]);
-    
-    // Check the results
-    assert_eq!(results, expected);
-}
-
-#[test]
-fn test_decode_tag() {
+fn test_check_quad_for_tag() {
 	// Define number of error bits to correct
     let hamming_to_correct = 3;
 
@@ -788,7 +676,7 @@ fn test_decode_tag() {
     let data_bit_cords = Vec::from(vec![(101, 292),(105, 289),(108, 287),(111, 284),(115, 282),(118, 279),(122, 277),(119, 272),(117, 268),(115, 263),(112, 259),(110, 254),(107, 250),(104, 252),(101, 255),(97, 257),(94, 260),(91, 262),(88, 265),(90, 269),(92, 274),(94, 278),(97, 283),(99, 287)]);
 
     // Run the decode_tag function
-    let result = decode_tag(&filtered_img, corner_points, &data_bit_cords, &tags_in_family, hamming_to_correct);
+    let result = check_quad_for_tag(&filtered_img, corner_points, &data_bit_cords, &tags_in_family, hamming_to_correct);
 
     // Define the expected result (Should be empty here)
     let expected: Vec<Vec<u64>> = Vec::new();
@@ -800,7 +688,7 @@ fn test_decode_tag() {
     // Run the decode_tag function with new corner points and data_bit_cords
     let corner_points = Vec::from(vec![(166, 247), (148, 200), (114, 231), (133, 282)]);
 	let data_bit_cords = Vec::from(vec![(193, 259),(187, 240),(180, 222),(173, 204),(166, 188),(158, 172),(150, 156),(140, 169),(130, 181),(120, 193),(110, 205),(100, 215),(89, 226),(95, 240),(101, 255),(107, 271),(112, 286),(116, 302),(120, 319),(133, 310),(145, 301),(157, 291),(169, 281),(181, 270)]);
-    let result = decode_tag(&filtered_img, corner_points, &data_bit_cords, &tags_in_family, hamming_to_correct);
+    let result = check_quad_for_tag(&filtered_img, corner_points, &data_bit_cords, &tags_in_family, hamming_to_correct);
 
 	// Define the expected result
     let mut expected = Vec::new();
@@ -813,7 +701,7 @@ fn test_decode_tag() {
     // Run the decode_tag function with new corner points
     let corner_points = Vec::from(vec![(168, 295), (160, 280), (147, 288), (156, 306)]);
 	let data_bit_cords = Vec::from(vec![(179, 300),(176, 294),(173, 288),(170, 282),(167, 277),(164, 271),(161, 266),(157, 269),(153, 273),(149, 276),(145, 279),(141, 282),(137, 286),(140, 291),(143, 296),(145, 301),(148, 307),(151, 312),(153, 318),(158, 315),(162, 312),(166, 309),(170, 306),(175, 303)]);
-	let result = decode_tag(&filtered_img, corner_points, &data_bit_cords, &tags_in_family, hamming_to_correct);
+	let result = check_quad_for_tag(&filtered_img, corner_points, &data_bit_cords, &tags_in_family, hamming_to_correct);
 
     // Define the expected result (Should be empty here)
     let expected: Vec<Vec<u64>> = Vec::new();
@@ -1497,7 +1385,7 @@ fn test_tag_detection() {
 	quads.push(Vec::from([(116, 230), (132, 280), (166, 253), (150, 199)]));
 
 	// Run the tag_detection function
-	let result = tag_detection(&filtered_img, quads, &tags_in_family, 4, 1.0472, 0.1, 1.5, 24);
+	let result = tag_detection(&filtered_img, quads, &tags_in_family, 4, 24);
 
 	// Define the expected result
     let mut expected = Vec::new();
@@ -1509,7 +1397,7 @@ fn test_tag_detection() {
 
 #[test]
 #[should_panic(expected = "Bit corrections allowed has been set to 5, which is higher than the maximum bit corrections allowed for this TagSonar family, which is 4. Lower the bit corrections allowed, or use a TagSonar family with a higher hamming distance.")]
-fn test_detect_tags_from_family_panic() {
+fn test_decode_tags_panic() {
 
 	// Define dummy filtered_img and quads
 	let filtered_img = Vec::new();
@@ -1520,5 +1408,5 @@ fn test_detect_tags_from_family_panic() {
 	let bit_corrections_allowed = 5;
 
 	// Run the tag_detection function
-	detect_tags_from_family(filtered_img, quads, tag_family, bit_corrections_allowed, 1.0472, 0.1, 5.0);
+	decode_tags(filtered_img, quads, 0.1, 5.0, 1.0472, tag_family, bit_corrections_allowed);
 }
