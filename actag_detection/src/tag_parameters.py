@@ -17,15 +17,11 @@ class AcTagParams:
             while tag_family.find("\\") != -1:
                 tag_family = tag_family[tag_family.find("\\")+1:]
             self.tag_family = tag_family[:tag_family.find(".java")]
-            print()
         else:
             self.tag_family = tag_family
             path_to_actag_repo = __file__[:__file__.find("actag_detection")]
             path_to_actag_families = path_to_actag_repo + str("actag_families/generated_families/")
             self.path_to_tag_family = path_to_actag_families + self.tag_family + ".java"
-
-        print("Path: ", self.path_to_tag_family)
-        print("Tag Family: ", self.tag_family)
 
         # Store inputs
         self.tag_size = tag_size
@@ -132,9 +128,6 @@ class AcTagParams:
             all_tags_lut.append(ccTag)
 
         # Return the all_tags_lut array
-        #for i in range(0, len(all_tags_lut)):
-        #    print("Tag ID: " + str(i % 16) + " - Rotation: " + str(90 * int(i / 16)) 
-        #            + " - Data Bits: " + str(all_tags_lut[i:i+1][0]))
         return all_tags_lut
    
 if __name__ == "__main__":
