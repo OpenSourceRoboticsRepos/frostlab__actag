@@ -1,4 +1,4 @@
-use actag;
+use actag_optimized_functions::filters::*;
 
 #[test]
 // This function will test the adaptive_threshold() function and
@@ -16,8 +16,8 @@ fn test_adaptive_thresholds() {
     let vec_test_2 = vec_test.clone();
 
     // Run the adaptive threshold algorithm
-    let result = actag::filters::adaptive_threshold(vec_test, 8, 1.0);
-    let result_mt = actag::filters::adaptive_threshold_multithread(vec_test_2, 8, 1.0, None);
+    let result = adaptive_threshold(vec_test, 8, 1.0);
+    let result_mt = adaptive_threshold_multithread(vec_test_2, 8, 1.0, None);
 
     // Create vector with desired results
     let mut vec_desired = Vec::new();
@@ -58,8 +58,8 @@ fn test_adaptive_thresholds() {
     let vec_test_2 = vec_test.clone();
 
     // Run the filter
-    let result = actag::filters::adaptive_threshold(vec_test, 8, 1.0);
-    let result_mt = actag::filters::adaptive_threshold_multithread(vec_test_2, 8, 1.0, None);
+    let result = adaptive_threshold(vec_test, 8, 1.0);
+    let result_mt = adaptive_threshold_multithread(vec_test_2, 8, 1.0, None);
 
     // Create vector with desired results - These values were calculated by MATLAB.
     let mut vec_desired = Vec::new();
@@ -106,8 +106,8 @@ fn test_bilateral_filters() {
     let vec_test_2 = vec_test.clone();
 
     // Run the filter
-    let result = actag::filters::bilateral_filter(vec_test, 20, 50, 1);
-    let result_mt = actag::filters::bilateral_filter_multithread(vec_test_2, 20, 50, 1, None);
+    let result = bilateral_filter(vec_test, 20, 50, 1);
+    let result_mt = bilateral_filter_multithread(vec_test_2, 20, 50, 1, None);
 
     // Create vector with desired results - These values were calculated by MATLAB.
     let mut vec_desired = Vec::new();
@@ -148,8 +148,8 @@ fn test_bilateral_filters() {
     let vec_test_2 = vec_test.clone();
 
     // Run the filter
-    let result = actag::filters::bilateral_filter(vec_test, 80, 20, 6);
-    let result_mt = actag::filters::bilateral_filter_multithread(vec_test_2, 80, 20, 6, None);
+    let result = bilateral_filter(vec_test, 80, 20, 6);
+    let result_mt = bilateral_filter_multithread(vec_test_2, 80, 20, 6, None);
 
     // Create vector with desired results - These values were calculated by MATLAB.
     let mut vec_desired = Vec::new();

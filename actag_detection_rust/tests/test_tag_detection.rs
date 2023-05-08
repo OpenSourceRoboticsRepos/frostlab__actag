@@ -1,4 +1,4 @@
-use actag::tag_detection::*;
+use actag_optimized_functions::tag_detection::*;
 
 #[test]
 fn test_check_quad_for_tag() {

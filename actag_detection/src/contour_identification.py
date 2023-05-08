@@ -52,7 +52,7 @@ def get_contours(img: np.ndarray,
         azimuth_pixel_resolution = ranges * sonar_params.horizontal_aperture / img_cols # Meters per pixel
         
     # Set up an array to use for processing the image
-    processing_img = img.copy()
+    processing_img = img.copy().astype(np.int16)
     
     # Variables for tracking the contours
     contour_list = [] # list of lists, where each contour is a list containing [layer_num, row_idx_1, col_idx_1, row_idx_2, col_idx_2, ..., row_idx_n, col_idx_n]

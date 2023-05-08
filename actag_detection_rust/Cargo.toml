@@ -1,11 +1,11 @@
 [package]
-name = "actag"
+name = "actag_optimized_functions"
 version = "0.1.0"
 edition = "2021"
 
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
 [lib]
-name = "actag"
+name = "actag_optimized_functions"
 crate-type = ["cdylib", "lib"]
 
 [dependencies]

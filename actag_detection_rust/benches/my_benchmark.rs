@@ -1,5 +1,5 @@
 use criterion::{criterion_group, criterion_main, Criterion};
-use actag::filters::{median_filter_multithread, adaptive_threshold_multithread, bilateral_filter_multithread};
+use actag_optimized_functions::filters::{median_filter_multithread, adaptive_threshold_multithread, bilateral_filter_multithread};
 
 
 pub fn criterion_benchmark(c: &mut Criterion) {

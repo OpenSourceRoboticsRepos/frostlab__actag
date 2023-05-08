@@ -345,7 +345,7 @@ pub fn approx_poly(x: i32, y: i32, path: Vec<i32>, epsilon: f32) -> Vec<(i32, i3
 
 /// A Python module implemented in Rust.
 #[pymodule]
-fn actag(_py: Python, m: &PyModule) -> PyResult<()> {
+fn actag_optimized_functions(_py: Python, m: &PyModule) -> PyResult<()> {
     // Add the SonarData and AcTag classes
     // m.add_class::<SonarData>()?;
     // m.add_class::<AcTag>()?;

@@ -18,7 +18,7 @@ from src.quad_fitting import fit_quadrilaterals_to_contours, get_random_point_an
 from src.tag_decoding import decode_tags, check_quad_for_tag,  get_data_bit_locations
 
 # Import Rust library
-import actag as actag_rust
+import actag_optimized_functions as actag_rust
 
 class TestAcTagAlgorithm(unittest.TestCase):
 
@@ -379,7 +379,7 @@ class TestAcTagAlgorithm(unittest.TestCase):
         family_name = "AcTag24h10"
 
         tag_params = AcTagParams(family_name, 0.5)
-        python_tags = tag_params.get_tags_in_family()
+        python_tags = tag_params.tags_in_family
         rust_tags = actag_rust.parse_apriltag_family(family_name)
 
         self.assertEqual(python_tags, rust_tags)   
@@ -481,7 +481,7 @@ class TestAcTagAlgorithm(unittest.TestCase):
                 python_results = check_quad_for_tag(np.array(realImgFilt), quad, data_bits, 
                                                     tag_params, num_of_bit_corrections)
                 rust_results = actag_rust.check_quad_for_tag_python_wrap(realImgFilt, quad, data_bits, 
-                                                   tag_params.get_tags_in_family(), num_of_bit_corrections)
+                                                   tag_params.tags_in_family, num_of_bit_corrections)
                 
                 # Make sure they match
                 self.assertEqual(len(python_results), len(rust_results))
@@ -550,8 +550,6 @@ class TestAcTagAlgorithm(unittest.TestCase):
         # Get the results
         python_results = python_detector.run_detection(my_sonar_image)
         rust_results = rust_detector.run_detection(my_sonar_image)
-        print(python_results)
-        print(rust_results)
 
         # Make sure they match
         self.helper_assert_final_results_equal(python_results, rust_results)

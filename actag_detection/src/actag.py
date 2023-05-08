@@ -13,7 +13,7 @@ from contour_identification import get_contours, convert_contour_list_to_img
 from quad_fitting import fit_quadrilaterals_to_contours, add_quads_to_axis
 from tag_decoding import decode_tags, add_sample_locations_to_axis, add_detected_tags_to_axis
 
-import actag as actag_rust
+import actag_optimized_functions as actag_rust
 
 class AcTag:
     def __init__(self, 
