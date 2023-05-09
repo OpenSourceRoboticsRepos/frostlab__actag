@@ -113,6 +113,7 @@ pub fn get_contours(img: Vec<Vec<i32>>, min_range: f64, max_range: f64, horizont
         for i in 0..(working_img.shape()[0]) {
             // Iterate through the pixels/columns of the row, looking for next contours
             for j in 0..(working_img.shape()[1]) {
+                
                 // Begin border following when we find a 1, and it is searchable
                 if working_img[[i, j]] == 1 && searchable[[i, j]] == 0 {
                     // Initialize variables for the new contour
@@ -155,6 +156,13 @@ pub fn get_contours(img: Vec<Vec<i32>>, min_range: f64, max_range: f64, horizont
                             if r_contour == i && c_contour == j {
                                 if dir == 4 {
                                     keep_following = false;
+                                    
+                                    // If the contour contains more than a single pixel, it will have a duplicate in the first
+                                    // and last positions, so we can remove the last pixel, as it is redundant
+                                    if chain.len() > 2 {
+                                        chain.pop();
+                                        chain.pop();
+                                    }
                                     break;
                                 }
                             }
@@ -191,7 +199,8 @@ pub fn get_contours(img: Vec<Vec<i32>>, min_range: f64, max_range: f64, horizont
                     let mut c_min = working_img.shape()[1];
                     let mut r_max = 0;
                     let mut c_max = 0;
-                    let mut pixels_in_contour = 0;
+                    let mut pixels_in_contour: i32 = (chain.len() as i32) / 2; // Start with the outer edge pixels
+                    
                     if idxs.len() > 1 {
                         // Get the min and max values for the rows and columns
                         for k in 0..idxs.len() {
@@ -209,6 +218,7 @@ pub fn get_contours(img: Vec<Vec<i32>>, min_range: f64, max_range: f64, horizont
 
                         // Get just the contour area
                         let temp_array = searchable.slice_mut(s![r_min..(r_max+1), c_min..(c_max+1)]);
+                        
                         // Pad around the contour area to ensure the flood fill will work as intended
                         let mut temp_area_padded: ArrayBase<OwnedRepr<i32>, Dim<[usize; 2]>>=
                                                 ndarray::Array2::zeros((temp_array.shape()[0]+2, temp_array.shape()[1]+2));
@@ -232,6 +242,11 @@ pub fn get_contours(img: Vec<Vec<i32>>, min_range: f64, max_range: f64, horizont
                                 inverted_array[[k, n]] += 1;
                             }
                         }
+
+                        // Calculate total area of contour after filling the area inside
+                        pixels_in_contour += inverted_array.iter().sum::<i32>();
+
+                        // Combine temp_area_padded and inverted_array
                         for k in 0..inverted_array.shape()[0] {
                             for n in 0..inverted_array.shape()[1] {
                                 if temp_area_padded[[k, n]] == 0 && inverted_array[[k, n]] != 0 {
@@ -239,16 +254,7 @@ pub fn get_contours(img: Vec<Vec<i32>>, min_range: f64, max_range: f64, horizont
                                 }
                             }
                         }
-
-                        // Calculate total area of contour after filling the area inside
-                        for k in 0..(temp_area_padded.shape()[0]) {
-                            for l in 0..(temp_area_padded.shape()[1]) {
-                                if temp_area_padded[[k, l]] > 0 {
-                                    pixels_in_contour += 1;
-                                }
-                            }
-                        }
-
+            
                         // Replace the searchable array with the filled array
                         for k in 1..(temp_area_padded.shape()[0] - 1) {
                             for n in 1..(temp_area_padded.shape()[1] - 1) {
@@ -265,13 +271,9 @@ pub fn get_contours(img: Vec<Vec<i32>>, min_range: f64, max_range: f64, horizont
                     }
 
                     // Calculate useful values for contour rejection
-                    let mut total_r = 0;
-                    for k in 0..idxs.len() {
-                        total_r += idxs[k].0;
-                    }
-                    let r_centroid = (((total_r as f64) / (idxs.len() as f64)).round()) as usize;    
                     let range_pix = (r_max - r_min) as f64;
                     let azimuth_pix = (c_max - c_min) as f64;
+                    let r_centroid = r_min + ((r_max - r_min) as f64 / 2.0).floor() as usize;
                     let max_tag_azimuth_pixels = tag_diagonal_length / azimuth_pixel_resolution[[r_centroid]];
 
                     // Filter out any contours that shouldn't be possible, given range information and known tag size
@@ -283,14 +285,15 @@ pub fn get_contours(img: Vec<Vec<i32>>, min_range: f64, max_range: f64, horizont
                             // Reject contours that occupy too much of the azimuth axis
                             if azimuth_pix > (max_tag_azimuth_pixels * (1.0 + tag_size_tolerance)) { continue; }
                         }
+                        
                         if reject_by_area {
                             // Calculate number of pixels that a tag could occupy, given the location of the centroid
-                            let mut max_num_pixels = max_tag_range_pixels * max_tag_azimuth_pixels;
-                            let mut min_num_pixels = max_num_pixels* min_tag_area_ratio;
-                            max_num_pixels *= 1.0 + tag_area_tolerance;
-                            min_num_pixels *= 1.0 - tag_area_tolerance;
+                            let max_num_pixels = max_tag_range_pixels * max_tag_azimuth_pixels;
+                            let min_num_pixels = max_num_pixels* min_tag_area_ratio;
+
                             // Reject contours whose area is too small or too large
-                            if ((pixels_in_contour as f64) < min_num_pixels) || ((pixels_in_contour as f64) > max_num_pixels) {
+                            if ((pixels_in_contour as f64) > (max_num_pixels * (1.0 + tag_area_tolerance))) ||
+                               ((pixels_in_contour as f64) < (min_num_pixels * (1.0 - tag_area_tolerance))) {
                                 continue;
                             }
                         }
@@ -300,14 +303,6 @@ pub fn get_contours(img: Vec<Vec<i32>>, min_range: f64, max_range: f64, horizont
                     let mut new_contour: Vec<usize> = Vec::<usize>::new();
                     new_contour.push(layer_num.try_into().unwrap());
                     new_contour.append(&mut chain);
-
-                    // If the contour contains more than a single pixel, it will have a duplicate in the first
-                    // and last positions, so we can remove the last pixel, as it is redundant
-                    if new_contour.len() > 3 {
-                        for _k in 0..2 {
-                            new_contour.pop();
-                        }
-                    }
 
                     // Add the contour to the list
                     contour_list.push(new_contour);

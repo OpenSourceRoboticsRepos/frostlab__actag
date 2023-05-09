@@ -1,27 +1,16 @@
 import sys
 import cv2
+import numpy as np
 
 path_to_actag_detection = __file__[:__file__.find("/example_scripts")+1]
 sys.path.append(path_to_actag_detection)
 
 from src.actag import AcTag
 
-# Demonstrates the use of the AcTag class
-def main():
-    img_path = "exampleSonarImage.png"
+# Helper function that parses AcTag detection data
+# and prints the results
+def parse_and_print_results(detected_tags):
 
-    # Load the image
-    my_sonar_image = cv2.imread(img_path, cv2.IMREAD_GRAYSCALE)
-
-    # Initialize the AcTag Detector
-    detector = AcTag(min_range=0.1, max_range=1.5, horizontal_aperture=1.0472, tag_family="AcTag24h10", 
-                     tag_size=0.130628571428644, median_filter_kernel_radius=4, adaptive_threshold_kernel_radius=8, 
-                     adaptive_threshold_offset=1, quads_use_same_random_vals=True)
-    
-    # Detect tags in the image
-    detected_tags = detector.run_detection(my_sonar_image)
-
-    # Parse and print results
     num_detected_tags = len(detected_tags)
     print("Number of Detected Tags: ", num_detected_tags)
 
@@ -32,7 +21,9 @@ def main():
         print("Corner Locations: \n", detected_tag[1])
         print("Corner Range & Azimuth Locations: \n", detected_tag[2])
 
-    # Visualize decoded tags on the original image
+# This helper function draws the detected tags onto the image
+def visualize_decoded_tags(my_sonar_image, detected_tags):
+
     output_image = cv2.cvtColor(my_sonar_image, cv2.COLOR_GRAY2RGB)
     for detected_tag in detected_tags:
         # Extract corner points
@@ -64,10 +55,54 @@ def main():
         cv2.putText(output_image, "#" + str(detected_tag[0]), center,
             cv2.FONT_HERSHEY_SIMPLEX, 0.5, color, 1)
         
-    # Show the output image after AcTag detection
-    print("Displaying Detected Tags on original image. Press any key while image is selected to quit, or wait 20 seconds.")
-    cv2.imshow("Detected Tags", output_image)
-    cv2.waitKey(20000)
+    return output_image
+
+# Demonstrates the use of the AcTag class
+def main():
+
+    # Initialize the AcTag Detector
+    detector = AcTag(min_range=0.1, max_range=1.5, horizontal_aperture=1.0472, tag_family="AcTag24h10", 
+                     tag_size=0.130628571428644, median_filter_kernel_radius=4, adaptive_threshold_kernel_radius=8, 
+                     adaptive_threshold_offset=1, quads_use_same_random_vals=True)
+
+    # Load the video
+    video_file = "exampleSonarVideo.mp4"
+    cap = cv2.VideoCapture(video_file)
+
+    # Check if camera opened successfully
+    if (cap.isOpened() == False): 
+        raise ValueError(f"Error opening video stream or file: {video_file}")
+    
+    # Read until video is completed
+    while True:
+        # Get the next frame
+        ret, frame = cap.read()
+
+        if ret == True:
+            # Convert it to greyscale
+            my_sonar_image = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
+
+            # Detect tags in the image
+            detected_tags = detector.run_detection(my_sonar_image)
+
+            # Parse and print results
+            parse_and_print_results(detected_tags)
+
+            # Visualize decoded tags on the original image
+            output_image = visualize_decoded_tags(my_sonar_image, detected_tags)
+            cv2.imshow("Detected Tags", output_image)
+        
+            # Press Q on keyboard while the window is selected to exit
+            if cv2.waitKey(10) & 0xFF == ord('q'):
+                break
+        else: 
+            break
+    
+    # When everything done, release the video capture object
+    cap.release()
+    
+    # Closes all the frames
+    cv2.destroyAllWindows()
 
 if __name__ == "__main__":
     main()

@@ -59,6 +59,7 @@ def fit_quadrilaterals_to_contours(contour_list: list[list],
         # Calculate how many points are used for each line fit, ensuring 
         # that at least 2 points are used, as that is the minimum needed
         points_for_line = max(2, int(np.round(points_per_line_ratio * num_points)))
+
         # Set up variables to track the best solution from RANSAC
         num_iterations = 0
         best_inliers = []
@@ -70,6 +71,7 @@ def fit_quadrilaterals_to_contours(contour_list: list[list],
             lines = []
             slopes = []
             temp_points = contour_points.copy()
+
             for i in range(4):
                 # Normal case, randomly select points for the lines
                 if not attempt_improvement or len(best_inliers) == 0:
@@ -216,6 +218,7 @@ def fit_quadrilaterals_to_contours(contour_list: list[list],
             elif num_iterations == N:
                 if not attempt_improvement:
                     attempt_improvement = True
+
         # Check if the best fit we found meets the criteria to be a good enough fit to call it a probable quadrilateral
         if best_inlier_count / num_points >= required_inlier_ratio:
             # Check if the quadrilateral is a parallelogram by computing the dot product of the two sets

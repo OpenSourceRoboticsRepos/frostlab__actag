@@ -379,7 +379,8 @@ pub fn fit_quadrilaterals_to_contours(contour_list: Vec<Vec<i64>>, img_shape: (i
 
         // Calculate how many points are used for each line fit, ensuring 
         // that at least 2 points are used, as that is the minimum needed
-        let mut points_for_line = (points_per_line_ratio * (num_points as f64)).round() as u64;
+        let points_for_line_float = Float::with_val(64, points_per_line_ratio * (num_points as f64));
+        let mut points_for_line = points_for_line_float.to_u32_saturating_round(Round::Nearest).unwrap() as u64; // This round matches the python side
         if points_for_line < 2 { points_for_line = 2; }
 
         // Set up variables to track the best solution from RANSAC
@@ -394,6 +395,7 @@ pub fn fit_quadrilaterals_to_contours(contour_list: Vec<Vec<i64>>, img_shape: (i
             let mut lines = Vec::new();
             let mut slopes = Vec::new();
             let mut temp_points = contour_points.to_owned();
+
             for i in 0..4 {
                 // Normal case, randomly select points for the lines
                 let results;
@@ -601,6 +603,7 @@ pub fn fit_quadrilaterals_to_contours(contour_list: Vec<Vec<i64>>, img_shape: (i
                 best_inlier_count = num_inliers;
                 best_quad = intersections.clone();
                 best_inliers = inliers.clone();
+
                 // Continue attempting to improve the quadrilateral until we no longer see an increase in the number of inliers
                 if attempt_improvement {
                     num_iterations = n - 1;
@@ -613,17 +616,15 @@ pub fn fit_quadrilaterals_to_contours(contour_list: Vec<Vec<i64>>, img_shape: (i
             // Check for early termination criteria
             if ((num_inliers as f64) / (num_points as f64)) >= desired_inlier_percentage && attempt_improvement == false {
                 attempt_improvement = true;
-                //println!("Found Termination Criteria at {} iterations with inlier ratio: {}", num_iterations, best_inlier_count as f64 / num_points as f64);
                 num_iterations = n;
+
             } // If we reach the maximum number of iterations, begin attempting improvement on the best solution found thus far
             else if num_iterations == n {
                 if !attempt_improvement {
-                    //println!("Max iterations reached. Inlier ratio: {}", best_inlier_count as f64 / num_points as f64);
                     attempt_improvement = true;
                 }
             }
         }
-        //println!("Final inlier ratio: {}", best_inlier_count as f64 / num_points as f64);
         
         // Check if the best fit we found meets the criteria to be a good enough fit to call it a probable quadrilateral
         if (best_inlier_count as f64 / num_points as f64) >= required_inlier_percentage {

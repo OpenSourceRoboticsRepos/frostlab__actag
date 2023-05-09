@@ -76,11 +76,13 @@ def get_contours(img: np.ndarray,
         # Iterate through the current image, identifying all contours
         for i, row in enumerate(processing_img):
             for j, pixel_val in enumerate(row):
+                
                 # Trigger contour following when we find a searchable pixel that is white
                 if pixel_val == 1 and searchable_img[i, j] == 0:
                     searchable_img, contour_chain, pixels_in_contour, extrema = trace_contour(processing_img, 
                                                                                      searchable_img, i, j, 
                                                                                      eight_connected_neighbors)
+                    
                     # Determine if the contour is added to our list or not
                     rmin, rmax, cmin, cmax = extrema
                     if reject_by_tag_size or reject_by_area:
@@ -99,12 +101,14 @@ def get_contours(img: np.ndarray,
                         if reject_by_area:
                             max_num_pixels = max_tag_range_pixels * max_tag_azimuth_pixels
                             min_num_pixels = max_num_pixels * min_tag_area_ratio
+
                             if pixels_in_contour > max_num_pixels * (1 + tag_area_tolerance):
                                 continue
                             elif pixels_in_contour < min_num_pixels * (1 - tag_area_tolerance):
                                 continue
                     # Add the contour to the list
                     contour_list.append([layer_num] + contour_chain)
+
                 # If not on or within a contour, set the pixel to -1 in preparation of next layer
                 elif searchable_img[i, j] == 0:
                     processing_img[i, j] = -1
@@ -215,6 +219,7 @@ def trace_contour(contour_img: np.ndarray,
         filled_inside_contour = flood_fill(searchable_around_contour, 0, 0, 1)
         filled_inside_contour[filled_inside_contour == 1] = -1
         filled_inside_contour += 1
+
         total_pixels_in_contour += np.sum(filled_inside_contour)
         searchable_around_contour = searchable_around_contour | filled_inside_contour
         # Replace the appropriate section original searchable array with the updated version

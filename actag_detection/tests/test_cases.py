@@ -355,7 +355,8 @@ class TestAcTagAlgorithm(unittest.TestCase):
                 # See if there is more in the file
                 tempPointsLine = f.readline()
 
-    # # # This test function ensures that the quadrilateral fitting is identical
+    # This test function ensures that the quadrilateral fitting is identical
+    # TODO: Needs to be more extensive, as it is currently only testing one image
     def test_fit_quadrilaterals_to_contours(self):
         # Get contours from the real sonar image
         realImgFilt = actag_rust.median_filter_multithread(self.realImg, 4, None)
@@ -553,6 +554,31 @@ class TestAcTagAlgorithm(unittest.TestCase):
 
         # Make sure they match
         self.helper_assert_final_results_equal(python_results, rust_results)
+
+        # Load the video file
+        cap = cv2.VideoCapture('../example_scripts/exampleSonarVideo.mp4')
+
+        # Check if camera opened successfully
+        if (cap.isOpened() == False): 
+            raise Exception("Error opening video stream or file")
+        
+        # Test with the first 30 frames of the video
+        for i in range(0, 30):
+            # Get the next frame
+            ret, frame = cap.read()
+
+            # Convert it to greyscale
+            my_sonar_image = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
+
+            # Get the results
+            python_results = python_detector.run_detection(my_sonar_image)
+            rust_results = rust_detector.run_detection(my_sonar_image)
+
+            # Make sure they match
+            self.helper_assert_final_results_equal(python_results, rust_results)
+        
+        # When everything done, release the video capture object
+        cap.release()
 
 if __name__ == '__main__':
     unittest.main()
