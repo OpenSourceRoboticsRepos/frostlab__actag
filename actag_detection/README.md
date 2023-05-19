@@ -1,6 +1,6 @@
 # Actag Detection
 
-*NOTE: This open source library is currently a work in progress. The code is written for Python 3.10 and up, and is ready to be used. However, documentation, licensing, examples, and tests are currently a work in progress.*
+*NOTE: This open source library is currently a work in progress. The code is written for Python 3.9 and up, and is ready to be used. However, documentation, licensing, examples, and tests are currently a work in progress.*
 
 ![Alt text](../actag_families/image_files/example_images/BadgeFigureJustDetection.png "AcTags detected by a camera and a sonar.")
 
@@ -12,6 +12,12 @@ The [apriltag](https://github.com/AprilRobotics/apriltag) repository and this [a
 ## Detecting AcTags with a Sonar
 
 ![Alt text](../actag_families/image_files/example_images/ResultImage.png "AcTag detected by a sonar.")
+
+To use this library, you will need to have Python 3.9+ installed. Before detecting AcTags with the AcTag class, install any necessary dependencies with the following command:
+
+```
+pip install -r requirements.txt
+```
 
 Once an AcTag has been captured in a sonar image, you can use the ```AcTag``` class to detect it. The AcTag class takes a sonar image as input, and returns a list of all the detected tags. For each tag, the tag id, corner indices, and corner range and azimuth values will be returned. Follow the steps below to use the AcTag class:
 

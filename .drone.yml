@@ -3,11 +3,30 @@ type: docker
 name: default
 
 steps:
-- name: Run Unit Tests
-  image: python:3.9 # Install Python 3.9
+- name: Test Generation Code
+  image: frekele/ant # Install ant for Java building
+  commands:
+  # Generate the tag family AcTag16h7 with images
+  - cd actag_families
+  - ./generateAcTags.sh -d 16 -h 7 -i
+
+  # Check that the family AND images were created
+  - find ./generated_families/AcTag16h7.java
+  - find ./image_files/AcTag16h7/mosaic.png
+  - find ./image_files/AcTag16h7/tag16_07_00000.png
+  - find ./actag_files_for_apriltag/AcTag16h7/tagAcTag16h7.c
+  - find ./actag_files_for_apriltag/AcTag16h7/tagAcTag16h7.h
+
+  # Delete these files
+  - rm ./generated_families/AcTag16h7.java
+  - rm -rf ./image_files/AcTag16h7/
+  - rm -rf ./actag_files_for_apriltag/AcTag16h7/
+
+- name: Test Detection Code
+  image: python:3.9 # Install Python 3
   commands:
   # Install Rust
-  - curl --proto '=https' --tlsv1.2 https://sh.rustup.rs -sSf | sh -s -- -y
+  - curl --proto '=https' --tlsv1.2 https://sh.rustup.rs -sSf --verbose | sh -s -- -y
   - . "$HOME/.cargo/env"
 
   # Run Rust tests
@@ -23,18 +42,41 @@ steps:
   - ~/miniconda3/bin/conda init zsh
   - . ~/.bashrc
 
-  # Make a conda environment
-  - conda create -n env python=3.9 -y --quiet
-  - conda activate env
+  # Make a 3.9 conda environment
+  - conda create -n env3.9 python=3.9 -y --quiet
+  - conda activate env3.9
 
-  # Install Maturin and build Python package
-  - pip install maturin
+  # Install Maturin and build Python package from Rust
+  - pip install -r requirements.txt
   - maturin develop --release
 
   # Install other dependencies
-  - pip install opencv-python-headless matplotlib numpy
+  - cd ../actag_detection/
+  - pip install -r requirements.txt
+  - pip install opencv-python-headless
 
-  # Run Python tests
-  - cd ../actag_detection/tests
+  # Run test cases - Python 3.9
+  - cd ./tests/
   - python test_cases.py
-  - echo "All test cases passed!"
+
+  # Make a 3.10 conda environment
+  - conda deactivate
+  - conda create -n env3.10 python=3.10 -y --quiet
+  - conda activate env3.10
+
+  # Run test cases - Python 3.10
+  - cd ../../actag_detection_rust/
+  - maturin develop --release
+  - cd ../actag_detection/tests/
+  - python test_cases.py
+
+  # Make a 3.11 conda environment
+  - conda deactivate
+  - conda create -n env3.11 python=3.11 -y --quiet
+  - conda activate env3.11
+
+  # Run test cases - Python 3.11
+  - cd ../../actag_detection_rust/
+  - maturin develop --release
+  - cd ../actag_detection/tests/
+  - python test_cases.py
