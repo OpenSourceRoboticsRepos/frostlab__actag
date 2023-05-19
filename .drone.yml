@@ -66,8 +66,12 @@ steps:
 
   # Run test cases - Python 3.10
   - cd ../../actag_detection_rust/
+  - pip install -r requirements.txt
   - maturin develop --release
-  - cd ../actag_detection/tests/
+  - cd ../actag_detection/
+  - pip install -r requirements.txt
+  - pip install opencv-python-headless
+  - cd ./tests/
   - python test_cases.py
 
   # Make a 3.11 conda environment
@@ -77,6 +81,10 @@ steps:
 
   # Run test cases - Python 3.11
   - cd ../../actag_detection_rust/
+  - pip install -r requirements.txt
   - maturin develop --release
-  - cd ../actag_detection/tests/
+  - cd ../actag_detection/
+  - pip install -r requirements.txt
+  - pip install opencv-python-headless
+  - cd ./tests/
   - python test_cases.py
