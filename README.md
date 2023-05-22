@@ -3,8 +3,6 @@
 [![Build Status](https://robots.et.byu.edu:4000/api/badges/frostlab/actag/status.svg)](https://robots.et.byu.edu:4000/frostlab/actag)
 
 
-*NOTE: This open source library is currently a work in progress. The code is written for Python 3.9 and up, and is ready to be used. However, documentation, licensing, examples, and tests are currently a work in progress.*
-
 <img src="./actag_families/image_files/example_images/AcTagExampleUsage.png" alt="Hovering Autonomous Underwater Vehicle (AUV) in water with an AcTag. Examples of acoustic and optical output of tag detection are also shown.">
 
 AcTag is a novel opti-acoustic fiducial marker that can be detected in both optical and acoustic images. When seen through an imaging sonar, AcTags provide the unique identification of four individual landmarks per tag, and provide relative range and azimuth values to each landmark. When seen with a camera, AcTags provide a valid 6-DOF pose estimate through the use of the [apriltag](https://github.com/AprilRobotics/apriltag) repository. In addition, AcTags are cheap, easy to manufacture, and can be easily detected with this open-source repository. Therefore, we believe that AcTag has significant potential to improve underwater robotic localization and mapping by enabling accurate tracking of objects in underwater environments.
@@ -24,7 +22,8 @@ This open-source repository contains everything needed to start using AcTags. Fo
 
 3. Capture images and sonar output of AcTags underwater. See the [Using AcTags](#markdown-header-using-actags) section below for more information on the use of AcTags in the field.
 
-3. Detect AcTags with an imaging sonar or camera. See the [README.md](https://bitbucket.org/frostlab/actag/src/master/actag_detection/README.md) in the [actag_detection](https://bitbucket.org/frostlab/actag/src/master/actag_detection/) folder for more information.
+4. Detect AcTags with an imaging sonar or camera. See the [README.md](https://bitbucket.org/frostlab/actag/src/master/actag_detection/README.md) in the [actag_detection](https://bitbucket.org/frostlab/actag/src/master/actag_detection/) folder for more information.
+    * Note that Python versions of 3.9 or higher are required.
  
 ## Constructing AcTags
 
