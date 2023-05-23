@@ -9,76 +9,60 @@ sys.path.append(root_path)
 
 class AcTagParams:
     def __init__(self, tag_family, tag_size) -> None:
+        # See if the user passed us a path for the tag family
+        if tag_family.endswith('.java'):
+            self.path_to_tag_family = tag_family
+            while tag_family.find("/") != -1:
+                tag_family = tag_family[tag_family.find("/")+1:]
+            while tag_family.find("\\") != -1:
+                tag_family = tag_family[tag_family.find("\\")+1:]
+            self.tag_family = tag_family[:tag_family.find(".java")]
+        else:
+            self.tag_family = tag_family
+            path_to_actag_repo = __file__[:__file__.find("actag_detection")]
+            path_to_actag_families = path_to_actag_repo + str("actag_families/generated_families/")
+            self.path_to_tag_family = path_to_actag_families + self.tag_family + ".java"
+
         # Store inputs
         self.tag_size = tag_size
-        self.tag_family = tag_family
+
         # Verify that the tag family is in the correct input format
-        if not tag_family.startswith('AcTag'):
-            raise ValueError("tag_family must be in the format " + 
+        if not self.tag_family.startswith('AcTag') or self.tag_family.find("h") == -1:
+            raise ValueError("AcTag family must be in the format " + 
                              "'AcTag<#data_bits>h<#hamming_dist>', eg. AcTag24h8")
         
         # Calculate other useful parameters based on the input parameters
-        self.tag_fam_hamming_dist = int(tag_family.split('h')[1])
-        self.tag_fam_data_bits = int((tag_family.split('h')[0]).split('AcTag')[1])
+        try:
+            self.tag_fam_hamming_dist = int(self.tag_family.split('h')[1])
+            self.tag_fam_data_bits = int((self.tag_family.split('h')[0]).split('AcTag')[1])
+        except ValueError:
+            raise ValueError("AcTag family must be in the format " + 
+                             "'AcTag<#data_bits>h<#hamming_dist>', eg. AcTag24h8")
         self.tag_diag = np.sqrt(2 * tag_size ** 2)
         self.tag_area = tag_size ** 2
-        self.tags_in_family = self.get_tags_in_family()
+        self.tags_in_family = self.get_tags_in_family(self.path_to_tag_family)
     
     # TODO: Clean up this function
-    def get_tags_in_family(self) -> list[list]:
-        ''''''
-        class InvalidTagFamilyException(Exception):
-            message = ("This AcTag family doesn't meet specification for use with the actag repository. ",
-                       "Please refer to the README in the actag_families folder and make sure that you ",
-                       "generate a family with the AcTag family generator.")
-            def __init__(self):
-                super().__init__(self.message)
+    def get_tags_in_family(self, file_path) -> list[list]:
+
+        error_message = "This AcTag family doesn't meet specification for use with the actag repository. " + \
+                    "Please refer to the README in the actag_families folder and make sure that you " + \
+                    "generate a family with the AcTag family generator."
 
         # Check that the number of data bits is divisible by 4
-        if(self.tag_fam_data_bits % 4 != 0): raise InvalidTagFamilyException()
+        if(self.tag_fam_data_bits % 4 != 0): raise ValueError(error_message)
+
+        # ===== AcTag family is valid, so start parsing the data =====
 
         # Open the java file and read the contents
-        # TODO: Have a more robust way of finding the java file, or allowing the user to override the path
-        path_to_actag_repo = __file__[:__file__.find("actag_detection")]
-        path_to_actag_families = path_to_actag_repo + str("actag_families/generated_families/")
-        java_file = open(path_to_actag_families + self.tag_family + ".java", "r")
+        try:
+            java_file = open(file_path, "r")
+        except FileNotFoundError:
+            raise FileNotFoundError("No such file or directory: '" + file_path + "'. Please refer to the README in the actag_families folder for information on how to generate this AcTag family.")
         java_file_str = java_file.read()
 
         # Close the java file
         java_file.close()
-
-        # Find the construction string
-        construction_str = java_file_str[java_file_str.find("\""):]
-        construction_str = construction_str[(construction_str.find(",") + 3):]
-        construction_str = construction_str[:construction_str.find("\"")]
-        
-        # Convert construction string to array
-        construction_arr = []
-        tag_pixels_per_side = int(np.sqrt(len(construction_str)))
-
-        for i in range(0, tag_pixels_per_side): # Rows
-            construction_arr_line = []
-            for j in range(0, tag_pixels_per_side): # Columns
-                construction_arr_line.append(construction_str[i*tag_pixels_per_side+j])
-            construction_arr.append(construction_arr_line)
-
-        # Check to make sure construction array is valid
-        expected_bit = ''
-        for i in range(0, tag_pixels_per_side):
-            for j in range(0, tag_pixels_per_side):
-                # Find out the bit that we expect there
-                if i == 0 or j == 0 or i == (tag_pixels_per_side - 1) or j == (tag_pixels_per_side - 1):
-                    expected_bit = 'd'
-                elif i == 1 or j == 1 or i == (tag_pixels_per_side - 2) or j == (tag_pixels_per_side - 2):
-                    expected_bit = 'b'
-                else:
-                    expected_bit = 'w'
-
-                # Make sure this bit matches that bit
-                if(expected_bit != construction_arr[i][j]):
-                    raise InvalidTagFamilyException()
-
-        # ===== AprilTag family is valid, so start parsing the data =====
 
         # Parse the number of tags within the family
         num_tags_in_family = java_file_str[(java_file_str.find("= new long[") + 11):]
@@ -144,11 +128,8 @@ class AcTagParams:
             all_tags_lut.append(ccTag)
 
         # Return the all_tags_lut array
-        #for i in range(0, len(all_tags_lut)):
-        #    print("Tag ID: " + str(i % 16) + " - Rotation: " + str(90 * int(i / 16)) 
-        #            + " - Data Bits: " + str(all_tags_lut[i:i+1][0]))
         return all_tags_lut
-    
+   
 if __name__ == "__main__":
     ## Example class setup
     tag_family = "AcTag24h10"

@@ -98,6 +98,9 @@ def adaptive_threshold_multiprocessed(img: np.ndarray, kernel_radius: int, offse
     # Combine the sub-images into a single image
     binary_img = np.vstack(sub_binary_images)
 
+    # Close the pool when complete
+    pool.close()
+
     # Return the filtered image
     return binary_img
 

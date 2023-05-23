@@ -1,7 +1,11 @@
 import numpy as np
+import sys
 
-import sonar_parameters as sprm
-import tag_parameters as tprm
+path_to_actag_detection_src = __file__[:__file__.find("/actag.py")+1]
+sys.path.append(path_to_actag_detection_src)
+
+import src.sonar_parameters as sprm
+import src.tag_parameters as tprm
 
 def get_contours(img: np.ndarray, 
                  sonar_params: sprm.SonarParams,
@@ -24,10 +28,6 @@ def get_contours(img: np.ndarray,
                 raise ValueError("Contour Identification: Input image must be a numpy array.")
     if len(img.shape) != 2:
         raise ValueError("Contour Identification: Input image must be a 2D image.")
-    if not isinstance(sonar_params, sprm.SonarParams):
-        raise ValueError("Contour Identification: sonar_params must be a SonarParams object.")
-    if not isinstance(tag_params, tprm.AcTagParams):
-        raise ValueError("Contour Identification: tag_params must be an AcTagParams object.")
     
     # Contours are eight-connected, define neighbors for this case
     eight_connected_neighbors = np.array([[0, 0, 1],    # Direction 0, row + 0, col + 1
@@ -49,10 +49,10 @@ def get_contours(img: np.ndarray,
         range_pixel_resolution = (sonar_params.max_range - sonar_params.min_range) / img_rows # Meters per pixel
         max_tag_range_pixels = tag_params.tag_diag / range_pixel_resolution
         ranges = np.linspace(sonar_params.max_range, sonar_params.min_range, img_rows) # Max to min, to line up with image
-        azimuth_pixel_resolution = ranges * np.deg2rad(sonar_params.horizontal_aperture) / img_cols # Meters per pixel
+        azimuth_pixel_resolution = ranges * sonar_params.horizontal_aperture / img_cols # Meters per pixel
         
     # Set up an array to use for processing the image
-    processing_img = img.copy()
+    processing_img = img.copy().astype(np.int16)
     
     # Variables for tracking the contours
     contour_list = [] # list of lists, where each contour is a list containing [layer_num, row_idx_1, col_idx_1, row_idx_2, col_idx_2, ..., row_idx_n, col_idx_n]
@@ -76,6 +76,7 @@ def get_contours(img: np.ndarray,
         # Iterate through the current image, identifying all contours
         for i, row in enumerate(processing_img):
             for j, pixel_val in enumerate(row):
+                
                 # Trigger contour following when we find a searchable pixel that is white
                 if pixel_val == 1 and searchable_img[i, j] == 0:
                     searchable_img, contour_chain, pixels_in_contour, extrema = trace_contour(processing_img, 
@@ -100,12 +101,14 @@ def get_contours(img: np.ndarray,
                         if reject_by_area:
                             max_num_pixels = max_tag_range_pixels * max_tag_azimuth_pixels
                             min_num_pixels = max_num_pixels * min_tag_area_ratio
+
                             if pixels_in_contour > max_num_pixels * (1 + tag_area_tolerance):
                                 continue
                             elif pixels_in_contour < min_num_pixels * (1 - tag_area_tolerance):
                                 continue
                     # Add the contour to the list
                     contour_list.append([layer_num] + contour_chain)
+
                 # If not on or within a contour, set the pixel to -1 in preparation of next layer
                 elif searchable_img[i, j] == 0:
                     processing_img[i, j] = -1
@@ -216,6 +219,7 @@ def trace_contour(contour_img: np.ndarray,
         filled_inside_contour = flood_fill(searchable_around_contour, 0, 0, 1)
         filled_inside_contour[filled_inside_contour == 1] = -1
         filled_inside_contour += 1
+
         total_pixels_in_contour += np.sum(filled_inside_contour)
         searchable_around_contour = searchable_around_contour | filled_inside_contour
         # Replace the appropriate section original searchable array with the updated version

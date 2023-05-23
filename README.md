@@ -1,6 +1,7 @@
 # AcTag: Opti-Acoustic Fiducial Markers for Underwater Localization and Mapping
 
-*NOTE: This open source library is currently a work in progress. The code is written for Python 3.10 and up, and is ready to be used. However, documentation, licensing, examples, and tests are currently a work in progress.*
+[![Build Status](https://robots.et.byu.edu:4000/api/badges/frostlab/actag/status.svg)](https://robots.et.byu.edu:4000/frostlab/actag)
+
 
 <img src="./actag_families/image_files/example_images/AcTagExampleUsage.png" alt="Hovering Autonomous Underwater Vehicle (AUV) in water with an AcTag. Examples of acoustic and optical output of tag detection are also shown.">
 
@@ -21,21 +22,22 @@ This open-source repository contains everything needed to start using AcTags. Fo
 
 3. Capture images and sonar output of AcTags underwater. See the [Using AcTags](#markdown-header-using-actags) section below for more information on the use of AcTags in the field.
 
-3. Detect AcTags with an imaging sonar or camera. See the [README.md](https://bitbucket.org/frostlab/actag/src/master/actag_detection/README.md) in the [actag_detection](https://bitbucket.org/frostlab/actag/src/master/actag_detection/) folder for more information.
+4. Detect AcTags with an imaging sonar or camera. See the [README.md](https://bitbucket.org/frostlab/actag/src/master/actag_detection/README.md) in the [actag_detection](https://bitbucket.org/frostlab/actag/src/master/actag_detection/) folder for more information.
+    * Note that Python versions of 3.9 or higher are required.
  
 ## Constructing AcTags
 
 Once you've picked an AcTag family to use, you can now begin constructing physical AcTags. AcTags were designed to be cheap and easy to manufacture. Below is the AcTag Bill of Materials for a 1' tag and a 2' tag:
 
-| Material                                            | Unit Cost  | Cost per 1' AcTag  | Cost per 2' AcTag  | Provider | Link |
+| Material                                            | Unit Cost  | Materials for 1' AcTag  | Materials for 2' AcTag  | Provider | Link |
 | ----------------------------------------------------|------------|--------------------|--------------------|----------|------|
-| 1 mm Aluminum Sheet (5052 or 6061) cut w/Tag Design | $30 Order Minimum | $10         | $45      | SendCutSend            | https://www.sendcutsend.com                                             |
-| 1/2" Acoustic Foam    | $10.98  | $3.66    | $14.66   | Sonic Barrier / Amazon   | https://www.amazon.com/Sonic-Barrier-Acoustic-Foam-PSA/dp/B0007XFBE0 |
-| 1' by 1' Thick Aluminum ACM Sheet | $6.92 | $6.92 | N/A | Home Depot | https://www.homedepot.com/p/Falken-Design-12-in-x-12-in-x-1-8-in-Thick-Aluminum-Composite-ACM-White-Sheet-Falken-Design-ACM-WT-1-8-1212/308670327 |
-| 2' by 2' Thick Aluminum ACM Sheet  | $23.28  | N/A | $23.28  | Home Depot | https://www.homedepot.com/p/Falken-Design-24-in-x-24-in-x-1-8-in-Thick-Aluminum-Composite-ACM-Brushed-Silver-Sheet-Falken-Design-ACM-BR-S-1-8-2424/308670311 |
-| #6 x 1 in. inch Metal Screws  | $1.38      | $0.60    | $1.20    | Home Depot       | https://www.homedepot.com/p/Everbilt-6-x-1-in-Phillips-Flat-Head-Zinc-Plated-Sheet-Metal-Screw-10-Pack-805421/204275312 |
-| #6-32 Steel Cap Nuts          | $1.97      | $0.32    | $0.64    | Home Depot       | https://www.homedepot.com/p/6-32-Zinc-Plated-Steel-Acorn-Cap-Nuts-25-Pack-9077023/310518794 |
-| 1/2" Steel Spacers            | $4.37      | $3.50    | $6.99    | Home Depot       | https://www.homedepot.com/p/Hillman-Seamless-Steel-Spacers-1-4-in-I-D-x-3-8-in-O-D-x-1-2-in-Length-880414/204726284 |
+| 1 mm Aluminum Sheet (5052 or 6061) cut w/Tag Design | Varies, but there is a $30 order minimum | 1 Cut sheet (~$10)         | 1 Cut sheet (~$45)      | SendCutSend            | https://www.sendcutsend.com                                             |
+| 1/2" Acoustic Foam (18" by 24")    | $10.98 for 1 piece | 12" by 12" square, or 1/3 of a unit ($3.66) | 24" by 24" square, or 4/3rd of a unit ($14.66) | Sonic Barrier / Amazon   | https://www.amazon.com/Sonic-Barrier-Acoustic-Foam-PSA/dp/B0007XFBE0 |
+| 1' by 1' Thick Aluminum ACM Sheet | $6.92 for 1 sheet | 1 unit ($6.92) | N/A | Home Depot | https://www.homedepot.com/p/Falken-Design-12-in-x-12-in-x-1-8-in-Thick-Aluminum-Composite-ACM-White-Sheet-Falken-Design-ACM-WT-1-8-1212/308670327 |
+| 2' by 2' Thick Aluminum ACM Sheet  | $23.28 for 1 sheet | N/A | 1 unit ($23.28)  | Home Depot | https://www.homedepot.com/p/Falken-Design-24-in-x-24-in-x-1-8-in-Thick-Aluminum-Composite-ACM-Brushed-Silver-Sheet-Falken-Design-ACM-BR-S-1-8-2424/308670311 |
+| #6 x 1 in. inch Metal Screws  | $1.38 for 10 screws | 4 screws, or 2/5th of a unit ($0.60)    | 8 screws, or 4/5th of a unit ($1.20)    | Home Depot       | https://www.homedepot.com/p/Everbilt-6-x-1-in-Phillips-Flat-Head-Zinc-Plated-Sheet-Metal-Screw-10-Pack-805421/204275312 |
+| #6-32 Steel Cap Nuts          | $1.97 for 25 nuts | 4 nuts, or 4/25th of a unit ($0.32)    | 8 nuts, or 8/25th of a unit ($0.64)    | Home Depot       | https://www.homedepot.com/p/6-32-Zinc-Plated-Steel-Acorn-Cap-Nuts-25-Pack-9077023/310518794 |
+| 1/2" Steel Spacers            | $4.37 for 5 spacers      | 4 spacers, or 4/5th of a unit ($3.50)    | 8 spacers, or 8/5th of a unit ($6.99)  | Home Depot       | https://www.homedepot.com/p/Hillman-Seamless-Steel-Spacers-1-4-in-I-D-x-3-8-in-O-D-x-1-2-in-Length-880414/204726284 |
 
 Note that all monetary values are in U.S. dollars. The products specified may only be available in the United States, so costs may vary depending on your region. The "Unit Cost" represents the cost of ordering a single unit, whereas the "Cost per 1' and 2' AcTags" represent the cost of manufacturing tags in bulk. Note that manufacturing a single tag (instead of bulk) will likely result in a higher cost, as there will be leftover unused materials. When manufacturing multiple 1' AcTags, the cost per tag is around $25, and when manufacturing multiple 2' AcTags, the cost per tag is around $94.50.
 
