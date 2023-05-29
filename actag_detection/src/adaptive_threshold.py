@@ -2,16 +2,18 @@ import numpy as np
 import multiprocessing as mp
 
 def adaptive_threshold(img: np.ndarray, kernel_radius: int, offset: float) -> np.ndarray:
-    """Adaptive thresholding for binarizing 2D images.
-    
-    Args:
-        img (np.ndarray): 2D image.
-        kernel_radius (int): Radius of the kernel.
-        offset (float): Offset value.
-        
-    Returns:
-        np.ndarray: Binarized image.
-    """
+    '''
+    Adaptive thresholding for binarizing 2D images.
+
+    :param img: 2D image.
+    :type img: np.ndarray 
+    :param kernel_radius: Radius of the kernel.
+    :type kernel_radius: int
+    :param offset: Offset value.
+    :type offset: float    
+    :return: Binarized image.
+    :rtype: np.ndarray
+    '''
     # Ensure that the input parameters are valid
     if not isinstance(img, np.ndarray):
         if isinstance(img, list):
@@ -45,19 +47,21 @@ def adaptive_threshold(img: np.ndarray, kernel_radius: int, offset: float) -> np
     # Return the binary image
     return binary_img
 
-def adaptive_threshold_multiprocessed(img: np.ndarray, kernel_radius: int, offset: float, num_processes: int=None):
-    """Adaptive thresholding for binarizing 2D images that leverages multiprocessing to speed up computation time.
+def adaptive_threshold_multiprocessed(img: np.ndarray, kernel_radius: int, offset: float, num_processes: int=None) -> np.ndarray:
+    '''
+    Same as :func:`adaptive_threshold`, but leverages multiprocessing to speed up computation time.
     
-    Args:
-        img (np.ndarray): 2D image.
-        kernel_radius (int): Radius of the kernel.
-        offset (float): Offset value.
-        num_processes (int): The number of processes to use. The default is 'None', which will attempt to
-                                use the maximum number of CPUs available, as reported by the OS.
-        
-    Returns:
-        np.ndarray: Binarized image.
-    """
+    :param img: 2D image.
+    :type img: np.ndarray
+    :param kernel_radius: Radius of the kernel.
+    :type kernel_radius: int
+    :param offset: Offset value.
+    :type offset: float
+    :param num_processes: The number of processes to use. The default is ``None``, which will attempt to use the maximum number of CPUs available, as reported by the OS.
+    :type num_processes: int, optional
+    :return: Binarized image.
+    :rtype: np.ndarray
+    '''
     # Ensure that the input parameters are valid
     if not isinstance(img, np.ndarray):
         if isinstance(img, list):
@@ -104,9 +108,18 @@ def adaptive_threshold_multiprocessed(img: np.ndarray, kernel_radius: int, offse
     # Return the filtered image
     return binary_img
 
-def divide_array(arr_len: int, num_sections: int):
-    '''Divides an array into a specified number of sections and returns a list
-    containing the start and end indices for each section.'''
+def divide_array(arr_len: int, num_sections: int) -> list:
+    '''
+    Divides an array into a specified number of sections and returns a list containing the start and end indices for each section.
+    
+    :param arr_len: Length of the array.
+    :type arr_len: int
+    :param num_sections: Number of sections to divide the array into.
+    :type num_sections: int
+    :return: List containing the start and end indices for each section.
+    :rtype: list
+    '''
+
     # Ensure that the input parameters are valid
     if arr_len < num_sections:
         raise ValueError("List length must be greater than or equal to number of portions")
@@ -124,8 +137,20 @@ def divide_array(arr_len: int, num_sections: int):
     # Return a list containing the start and end indices for each section
     return result
 
-def threshold_sub_image(sub_img: np.ndarray, kernel_radius: int, offset: float):
-    '''Binarizes a sub-image using adaptive thresholding.'''
+def threshold_sub_image(sub_img: np.ndarray, kernel_radius: int, offset: float) -> np.ndarray:
+    '''
+    Binarizes a sub-image using adaptive thresholding.
+
+    :param sub_img: Sub-image to binarize.
+    :type sub_img: np.ndarray
+    :param kernel_radius: Radius of the kernel.
+    :type kernel_radius: int
+    :param offset: Offset value.
+    :type offset: float
+    :return: Binarized sub-image.
+    :rtype: np.ndarray
+    '''
+
     # Extract the non-padded portion of the sub-image
     non_padded_sub_img = sub_img[kernel_radius:-kernel_radius, kernel_radius:-kernel_radius]
     # Create an empty image for the binary image
@@ -142,7 +167,8 @@ def threshold_sub_image(sub_img: np.ndarray, kernel_radius: int, offset: float):
     # Return the binary image
     return sub_binary_img
 
-if __name__ == "__main__":
+def main():
+    # Test the speed of the various adaptive thresholding methods
     my_img = np.random.randint(0, 255, size=(500, 500))
     import time
     t1 = time.time()
@@ -153,3 +179,6 @@ if __name__ == "__main__":
     print(f'Elapsed time for single process: {t2 - t1} seconds')
     print(f'Elapsed time for multi process: {t3 - t2} seconds')
     print(f'All values equal for single and multi process?: {np.all(out1 == out2)}')
+
+if __name__ == "__main__":
+    main()

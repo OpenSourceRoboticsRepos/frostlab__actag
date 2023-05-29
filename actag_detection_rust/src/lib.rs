@@ -350,10 +350,6 @@ fn actag_optimized_functions(_py: Python, m: &PyModule) -> PyResult<()> {
     // m.add_class::<SonarData>()?;
     // m.add_class::<AcTag>()?;
 
-    // Add functions from lib.rs
-    m.add_function(wrap_pyfunction!(flood_fill, m)?)?;
-    m.add_function(wrap_pyfunction!(approx_poly, m)?)?;
-
     // Add functions from filters module
     m.add_function(wrap_pyfunction!(filters::median_filter, m)?)?;
     m.add_function(wrap_pyfunction!(filters::median_filter_multithread, m)?)?;

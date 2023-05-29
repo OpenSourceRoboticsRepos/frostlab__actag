@@ -16,6 +16,65 @@ from tag_decoding import decode_tags, add_sample_locations_to_axis, add_detected
 import actag_optimized_functions as actag_rust
 
 class AcTag:
+    '''
+    Class for detecting AcTags in sonar images.
+    
+    :param min_range: The minimum range setting on the sonar used to capture this image.
+    :type min_range: float
+    :param max_range: The maximum range setting on the sonar used to capture this image.
+    :type max_range: float
+    :param horizontal_aperature: The horizontal aperature setting (in radians) on the sonar used to capture this image.
+    :type horizontal_aperature: float
+    :param vertical_aperature: The vertical aperature setting (in radians) on the sonar used to capture this image.
+    :type vertical_aperature: float
+    :param tag_family: The name of a AcTag family found in the ``actag_families/generated_families`` folder, or the path to a valid AcTag family file. See the `actag_families <https://bitbucket.org/frostlab/actag/src/master/actag_families/>`_ module for more information.
+    :type tag_family: str
+    :param tag_size: The length of the inner square of white data bits in meters.
+    :type tag_size: float
+    :param median_filter_kernel_radius: The neighborhood radius for the median filter.
+    :type median_filter_kernel_radius: int
+    :param adaptive_threshold_kernel_radius: The neighborhood radius for the adaptive threshold.
+    :type adaptive_threshold_kernel_radius: int
+    :param adaptive_threshold_offset: The offset value for the adaptive threshold.
+    :type adaptive_threshold_offset: float
+    :param contours_tag_size_tolerance: The error tolerance for contours bigger than the tag_size. Contours with an x or y length longer than ``tag_size * (1 + contours_tag_size_tolerance)`` will be rejected.
+    :type contours_tag_size_tolerance: float
+    :param contours_tag_area_tolerance: The error tolerance for contours outside the range of expected tag areas. Contours with an area outside of the tolerances will be rejected.
+    :type contours_tag_area_tolerance: float
+    :param contours_min_tag_area_ratio: The minimum expected tag area, as ``max_expected_area * contours_min_tag_area_ratio``.
+    :type contours_min_tag_area_ratio: float
+    :param contours_reject_black_shapes: Determines whether the contour rejection algorithm should reject edges that contours that go from white to black. When true, this will reject contours that can't be the inner quadrilateral of an AcTag.
+    :type contours_reject_black_shapes: bool
+    :param contours_reject_white_shapes: Determines whether the contour rejection algorithm should reject edges that contours that go from black to white. When false, this won't reject contours that can be the inner quadrilateral of an AcTag.
+    :type contours_reject_white_shapes: bool
+    :param contours_reject_by_tag_size: If true, will reject contours outside of the tag_size error tolerances.
+    :type contours_reject_by_tag_size: bool
+    :param contours_reject_by_area: If true, will reject contours outside of the tag area error tolerances.
+    :type contours_reject_by_area: bool
+    :param quads_random_seed: If specified, the discrete uniform random number generator will be seeded with this value. If not specified, the random number generator will have a random seed, leading to new values each time it is run.
+    :type quads_random_seed: int or None
+    :param quads_points_per_line_ratio: The ratio of the number of points within a contour to use for each line fit.
+    :type quads_points_per_line_ratio: float
+    :param quads_dist_for_inlier: The distance threshold for a point to be considered an inlier.
+    :type quads_dist_for_inlier: float
+    :param quads_desired_inlier_ratio: The desired ratio of inliers within the total number of points.
+    :type quads_desired_inlier_ratio: float
+    :param quads_required_inlier_ratio: The required ratio of inliers within the total number of points to successfully fit a quadrilateral.
+    :type quads_required_inlier_ratio: float
+    :param quads_parallel_threshold: Value used for determining whether or not two lines are parallel, when checking if the quad is a parallelogram.
+    :type quads_parallel_threshold: float
+    :param quads_use_same_random_vals: Set to true to use repeatable random values, starting with the ``starting_roll_val``. Used to syncronize random values between Python & Rust versions of the code (for testing purposes).
+    :type quads_use_same_random_vals: bool
+    :param quads_starting_roll_val: The starting roll value used for when ``quads_use_same_random_vals`` is set to True.
+    :type quads_starting_roll_val: int
+    :param decoding_num_bit_corrections: The number of bit corrections allowed during the coding process.
+    :type decoding_num_bit_corrections: int
+    :param use_optimized_rust_code: If true, will use the optimized Rust code, which runs significantly faster. If false, will use the Python code.
+    :type use_optimized_rust_code: bool
+
+    :raises ValueError: Raised if ``decoding_num_bit_corrections`` is less than 0 or greater than/equal to half of the hamming distance of the Actag family.
+    '''
+
     def __init__(self, 
                  min_range: float,
                  max_range: float,
@@ -74,13 +133,18 @@ class AcTag:
 
 
     def run_detection_python(self, sonar_img: np.ndarray) -> np.ndarray:
-        '''Runs the full detection algorithm on the given sonar image with the Python library.
-        
-        Args:
-        sonar_img (np.ndarray): The sonar image to run the detection algorithm on.
-            The image should have the maxumim range and maximum azimuth value as the first entry in the array,
-            and the minimum range and minimum azimuth value as the last entry in the array.
         '''
+        Runs the full detection algorithm on the given sonar image with Python functions. 
+        Slower than :func:`run_detection_rust`.
+        
+        :param sonar_img: The sonar image to run the detection algorithm on.
+        :type sonar_img: np.ndarray
+        :return: The list of detected tags.
+        :rtype: np.ndarray
+
+        :meta private:
+        '''
+
         filtered_img = median_filter_multiprocessed(sonar_img, 
                                             self.median_filter_kernel_radius)
         binarized_img = adaptive_threshold_multiprocessed(filtered_img, 
@@ -114,12 +178,15 @@ class AcTag:
         return detected_tags
 
     def run_detection_rust(self, sonar_img: np.ndarray) -> np.ndarray:
-        '''Runs the full detection algorithm on the given sonar image with the Rust functions.
+        '''
+        Runs the full detection algorithm on the given sonar image with the Rust functions.
         
-        Args:
-        sonar_img (np.ndarray): The sonar image to run the detection algorithm on.
-            The image should have the maxumim range and maximum azimuth value as the first entry in the array,
-            and the minimum range and minimum azimuth value as the last entry in the array.
+        :param sonar_img: The sonar image to run the detection algorithm on.
+        :type sonar_img: np.ndarray
+        :return: The list of detected tags.
+        :rtype: np.ndarray
+
+        :meta private:
         '''
         filtered_img = actag_rust.median_filter_multithread(sonar_img, 
                                             self.median_filter_kernel_radius, None)
@@ -184,13 +251,20 @@ class AcTag:
         return detected_tags_rearranged
         
     def run_detection(self, sonar_img: np.ndarray) -> np.ndarray:
-        '''Runs the full detection algorithm on the given sonar image. Chooses whether
-           to run the python or rust version of the algorithm based on the use_optimized_rust_code parameter.
-        
-        Args:
-        sonar_img (np.ndarray): The sonar image to run the detection algorithm on.
-            The image should have the maxumim range and maximum azimuth value as the first entry in the array,
-            and the minimum range and minimum azimuth value as the last entry in the array.
+        '''
+        Runs the full detection algorithm on the given sonar image. 
+
+        Steps:
+            1. Filter the image with a Median filter.
+            2. Binarize the image with an adaptive threshold.
+            3. Find contours in the image.
+            4. Fit quadrilaterals to the contours.
+            5. Decode the tags.
+            
+        :param sonar_img: The sonar image to run the detection algorithm on. The image should have the maxumim range and maximum azimuth value as the first entry in the array, and the minimum range and minimum azimuth value as the last entry in the array.
+        :type sonar_img: np.ndarray
+        :return: The list of detected tags.
+        :rtype: np.ndarray
         '''
         if(self.use_optimized_rust_code):
             return self.run_detection_rust(sonar_img)
@@ -198,6 +272,14 @@ class AcTag:
             return self.run_detection_python(sonar_img)
     
     def visualize_detection(self, sonar_img: np.ndarray) -> np.ndarray:
+        '''
+        Runs the full detection algorithm and visualizes each step of the process using matplotlib.
+
+        :param sonar_img: The sonar image to run the detection algorithm on and visualize.
+        :type sonar_img: np.ndarray
+        :return: The list of detected tags.
+        :rtype: np.ndarray
+        '''
         fig, ((ax1, ax2, ax3), (ax4, ax5, ax6)) = plt.subplots(2, 3, figsize=(12, 6))
         ax1.imshow(sonar_img, cmap='gray')
         ax1.set_title("Input Image")
@@ -224,12 +306,14 @@ class AcTag:
         ax4.set_title("Remaining Contours")
         quad_list = fit_quadrilaterals_to_contours(contour_list, 
                                     sonar_img.shape, 
-                                    self.quads_rng,
+                                    self.quads_random_seed,
                                     self.quads_points_per_line_ratio,
                                     self.quads_dist_for_inlier,
                                     self.quads_desired_inlier_ratio,
                                     self.quads_required_inlier_ratio,
-                                    self.quads_parallel_threshold)
+                                    self.quads_parallel_threshold,
+                                    self.quads_use_same_random_vals,
+                                    self.quads_starting_roll_val)
         ax5.imshow(filtered_img, cmap='gray')
         ax5.set_title("Detected Quads")
         add_quads_to_axis(ax5, quad_list)

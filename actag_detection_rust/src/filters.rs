@@ -42,7 +42,15 @@ fn unpad_edge_vector(filtered_vec: &Vec<Vec<i32>>, radius: usize) -> Vec<Vec<i32
     result
 }
 
-// Apply a median filter to the input 2d data array (image) using an input radius
+/// Rust equivalent of :func:`median_filter.median_filter`.
+///
+/// :param data: 2D image.
+/// :type img: Vec<Vec<i32>>
+/// :param radius: Radius of the kernel.
+/// :type radius: usize
+/// :return: Filtered image.
+/// :rtype: Vec<Vec<i32>>
+///
 #[pyfunction]
 pub fn median_filter(data: Vec<Vec<i32>>, radius: usize) -> Vec<Vec<i32>> {
     // Pad the input data with the shape of radius
@@ -78,23 +86,17 @@ pub fn median_filter(data: Vec<Vec<i32>>, radius: usize) -> Vec<Vec<i32>> {
     unpad_edge_vector(&filtered_vec, radius)
 }
 
-/// This function implements a median filter in order to remove noise from the image.
-/// For more information, see https://en.wikipedia.org/wiki/Median_filter.
-/// 
-/// This function performs around 6 to 9 times faster than the median_filter() function.
-/// NOTE: The above data was collected on a AMD Ryzen 9 4900HS with Radeon Graphics
-/// with 16 cpus. See the timing_test.py file in the python_implementation folder to
-/// compare the performance of the two functions.
+/// Rust equivalent of :func:`median_filter.median_filter_multiprocessed`.
 ///
-/// Arguments: data - the image to be filtered
-///            radius - the radius of the pixel neighborhood considered in the filter
-///            cpu_option - An Option enum that can be None or Some(usize). If None, all
-///                         available cpus will be used, but if Some(usize), then it will
-///                         try to use the specified number of cpus. If the provided number
-///                         is less than 1 or greater than the number of cpus available, then
-///                         all available cpus will be used instead.
+/// :param data: 2D image.
+/// :type img: Vec<Vec<i32>>
+/// :param radius: Radius of the kernel.
+/// :type radius: usize
+/// :param cpu_option: The number of CPUS to use. If None, all available CPUs will be used.
+/// :type cpu_ooption: Option<usize>
+/// :return: Filtered image.
+/// :rtype: Vec<Vec<i32>>
 ///
-/// Returns: 2d Vector - the filtered
 #[pyfunction]
 pub fn median_filter_multithread(data: Vec<Vec<i32>>, radius: usize, cpu_option: Option<usize>) -> Vec<Vec<i32>> {
     // Pad the input data with the shape of radius
@@ -158,7 +160,17 @@ pub fn median_filter_multithread(data: Vec<Vec<i32>>, radius: usize, cpu_option:
     unpad_edge_vector(&filtered_vec, radius)
 }
 
-// Binarize the input 2d data array (image) using an adaptive threshold of input radius, and optional offset
+/// Rust equivalent of :func:`adaptive_threshold.adaptive_threshold`.
+/// 
+/// :param data: 2D image.
+/// :type data: Vec<Vec<i32>>
+/// :param radius: Radius of the kernel.
+/// :type radius: usize
+/// :param offset: Offset value.
+/// :type offset: f64
+/// :return: Binarized image.
+/// :rtype: Vec<Vec<i32>>
+/// 
 #[pyfunction]
 pub fn adaptive_threshold(data: Vec<Vec<i32>>, radius: usize, offset: f32) -> Vec<Vec<i32>> {
     // Initialize input and output arrays
@@ -189,24 +201,19 @@ pub fn adaptive_threshold(data: Vec<Vec<i32>>, radius: usize, offset: f32) -> Ve
     crate::arr2_to_vec2_i32(binarized)
 }
 
-/// This function uses an adaptive threshold algorithm to create a binary image
-/// from a greyscale image. This function uses multithreading to speed up computation.
+/// Rust equivalent of :func:`adaptive_threshold.adaptive_threshold_multiprocessed`.
 /// 
-/// This function performs around 6 times faster than the adaptive_threshold() function.
-/// NOTE: The above data was collected on a AMD Ryzen 9 4900HS with Radeon Graphics
-/// with 16 cpus. See the timing_test.py file in the python_implementation folder to
-/// compare the performance of the two functions.
-///
-/// Arguments: data - the image to be filtered
-///            radius - the radius of the pixel neighborhood considered in the filter
-///            offset - the offset value
-///            cpu_option - An Option enum that can be None or Some(usize). If None, all
-///                         available cpus will be used, but if Some(usize), then it will
-///                         try to use the specified number of cpus. If the provided number
-///                         is less than 1 or greater than the number of cpus available, then
-///                         all available cpus will be used instead.
-///
-/// Returns: 2d Vector - the thresholded image
+/// :param data: 2D image.
+/// :type data: Vec<Vec<i32>>
+/// :param radius: Radius of the kernel.
+/// :type radius: usize
+/// :param offset: Offset value.
+/// :type offset: f64
+/// :param cpu_option: Number of CPUs to use. If ``None``, all available CPUs will be used.
+/// :type cpu_option: Option<usize>
+/// :return: Binarized image.
+/// :rtype: Vec<Vec<i32>>
+/// 
 #[pyfunction]
 pub fn adaptive_threshold_multithread(data: Vec<Vec<i32>>, radius: usize, offset: f64, cpu_option: Option<usize>) -> Vec<Vec<i32>> {
 
@@ -264,30 +271,22 @@ pub fn adaptive_threshold_multithread(data: Vec<Vec<i32>>, radius: usize, offset
     crate::arr2_to_vec2_i32(binarized)
 }
 
-/// This function runs the bilateral filter on the input data,
-/// and returns a new array with the filtered data.
-/// According to wikipedia at https://en.wikipedia.org/wiki/Bilateral_filter,
-/// A bilateral filter is a non-linear, edge-preserving, and noise-reducing 
-/// smoothing filter for images. It replaces the intensity of each pixel with 
-/// a weighted average of intensity values from nearby pixels. This weight 
-/// can be based on a Gaussian distribution. Crucially, the weights depend 
-/// not only on Euclidean distance of pixels, but also on the radiometric 
-/// differences (e.g., range differences, such as color intensity, depth 
-/// distance, etc.). This preserves sharp edges.
-///
+/// Runs the bilateral filter on the input image, using a border type of
+/// `BORDER_ISOLATED <https://docs.opencv.org/4.x/d2/de8/group__core__array.html#ga209f2f4869e304c82d07739337eae7c5>`_.
 /// This implementation follows the guassian kernel and brighness kernel
-/// implementations from the following video: https://www.youtube.com/watch?v=7FP7ndMEfsc&t=467s.
+/// implementations from this `Non-Linear Image Filters <https://www.youtube.com/watch?v=7FP7ndMEfsc&t=467s>`_ video.
 ///
-/// NOTE: This filter only supports greyscale images.
-/// NOTE: This filter only supports a border type of BORDER_ISOLATED (see 
-/// https://docs.opencv.org/4.x/d2/de8/group__core__array.html#ga209f2f4869e304c82d07739337eae7c5)
+/// :param data: 2D image.
+/// :type data: Vec<Vec<i32>>
+/// :param brightness_sigma: The sigma of the Brightness kernel, which smooths pixels based on their brightness similarity to the current pixel.
+/// :type brightness_sigma: u64
+/// :param spatial_sigma: The sigma of the Gaussian Kernel, which smooths pixels based on their proximity to the current pixel.
+/// :type spatial_sigma: u64
+/// :param radius: the radius of the pixel neighborhood considered in the filter
+/// :type radius: u64
+/// :return: Filtered image.
+/// :rtype: Vec<Vec<i32>>
 ///
-/// Arguments: data - the image to be filtered
-///            brightness_sigma - the brightness sigma of the Range Kernel
-///            spatial_sigma - the spatial sigma of the Gaussian Kernel
-///            radius - the radius of the pixel neighborhood considered in the filter
-///
-/// Returns: 2d Vector - the filtered image
 #[pyfunction]
 pub fn bilateral_filter(data: Vec<Vec<i32>>, mut brightness_sigma: u64, mut spatial_sigma: u64, radius: u64) -> Vec<Vec<i32>> {
 
@@ -368,27 +367,21 @@ pub fn bilateral_filter(data: Vec<Vec<i32>>, mut brightness_sigma: u64, mut spat
     crate::arr2_to_vec2_i32(result)
 }
 
-/// This function performs the same filter as the bilateral_filter() function,
-/// so see the notes before that function for more information on the functionality
-/// of this filter.
+/// Same as :func:`bilateral_filter`, but leverages multithreading in order to speed up computation time.
 /// 
-/// This function uses multithreading to speed up computation. This function performs 
-/// around 2.73 times faster than the bilateral_filter() function.
-/// NOTE: The above data was collected on a AMD Ryzen 9 4900HS with Radeon Graphics
-/// with 16 cpus. See the timing_test.py file in the python_implementation folder to
-/// compare the performance of the two functions.
-///  
-/// Arguments: data - the image to be filtered
-///            brightness_sigma - the brightness sigma of the Range Kernel
-///            spatial_sigma - the spatial sigma of the Gaussian Kernel
-///            radius - the radius of the pixel neighborhood considered in the filter
-///            cpu_option - An Option enum that can be None or Some(usize). If None, all
-///                         available cpus will be used, but if Some(usize), then it will
-///                         try to use the specified number of cpus. If the provided number
-///                         is less than 1 or greater than the number of cpus available, then
-///                         all available cpus will be used instead.
+/// :param data: 2D image.
+/// :type data: Vec<Vec<i32>>
+/// :param brightness_sigma: The sigma of the Brightness kernel, which smooths pixels based on their brightness similarity to the current pixel.
+/// :type brightness_sigma: u64
+/// :param spatial_sigma: The sigma of the Gaussian Kernel, which smooths pixels based on their proximity to the current pixel.
+/// :type spatial_sigma: u64
+/// :param radius: the radius of the pixel neighborhood considered in the filter
+/// :type radius: u64
+/// :param cpu_option: Number of CPUs to use. If ``None``, all available CPUs will be used.
+/// :type cpu_option: Option<usize>
+/// :return: Filtered image.
+/// :rtype: Vec<Vec<i32>>
 ///
-/// Returns: 2d Vector - the filtered image
 #[pyfunction]
 pub fn bilateral_filter_multithread(data: Vec<Vec<i32>>, mut brightness_sigma: u64, 
                                     mut spatial_sigma: u64, radius: u64, cpu_option: Option<usize>) -> Vec<Vec<i32>> {

@@ -1,10 +1,11 @@
 import numpy as np
+import matplotlib.pyplot
 import matplotlib.pyplot as plt
 from matplotlib.lines import Line2D
 import sys
 import copy
 
-path_to_actag_detection_src = __file__[:__file__.find("/actag.py")+1]
+path_to_actag_detection_src = __file__[:__file__.find("/actag") + 1] + "actag/actag_detection/"
 sys.path.append(path_to_actag_detection_src)
 
 from src.sonar_parameters import SonarParams
@@ -16,8 +17,23 @@ def decode_tags(img: np.ndarray,
                 tag_params: AcTagParams,
                 num_bit_corrections: int,
                 ) -> list[list]:
-    # For each quad, try to decode a tag, store it as:
-    # [tag_id, [corner points in image in correct order], [range and azimuth of corner points, in order]]
+    '''
+    For each quad in the image, try to decode it as an AcTag. Return a list of all of the decoded tags found in the image.
+
+    :param img: The sonar image.
+    :type img: np.ndarray
+    :param quads: A list of quadrilaterals found in the image.
+    :type quads: list[np.ndarray]
+    :param sonar_params: The parameters of the sonar that took the image.
+    :type sonar_params: SonarParams
+    :param tag_params: The parameters of the AcTag and its family.
+    :type tag_params: AcTagParams
+    :param num_bit_corrections: The number of bit corrections to perform when decoding the tag.
+    :type num_bit_corrections: int
+    :return: A list of all of the decoded tags found in the image. Each tag will be returned in the form of  [tag_id, [corner points in image in correct order], [range and azimuth of corner points, in order]].
+    :rtype: list[list]
+    '''
+
     decoded_tags = []
     
     # Get a list of all of the range and azimuth values for the image
@@ -51,8 +67,17 @@ def decode_tags(img: np.ndarray,
     return decoded_tags
 
 def get_data_bit_locations(quad: np.ndarray, tag_params: AcTagParams) -> np.ndarray:
-    '''Get the homography matrix that maps the tag into the sonar image,
-    then use that homography matrix to map the tag data bit locations into the sonar image'''
+    '''
+    Get the tag data bit locations within the sonar image, by calculating the homography
+    that maps the tag into the sonar image.
+    
+    :param quad: The quadrilateral to use as the central white square of the AcTag.
+    :type quad: np.ndarray
+    :param tag_params: The parameters of the AcTag and its family.
+    :type tag_params: AcTagParams
+    :return: The locations of the data bits in the sonar image.
+    :rtype: np.ndarray
+    '''
     # Given the tag parameters, determine the coordinates of the tag corners
     tag_pixels_across = (tag_params.tag_fam_data_bits + 4) // 4
     tag_corner_coordinates = np.array([[2, 2, tag_pixels_across - 2, tag_pixels_across - 2],
@@ -95,7 +120,23 @@ def check_quad_for_tag(img: np.ndarray,
                        tag_params: AcTagParams, 
                        num_bit_corrections: int
                        ) -> list[list]:
-    '''Determine bit values at each of the data bit locations and see if they match the tag family'''
+    '''
+    Determine bit values at each of the data bit locations and 
+    see if they match any of the tags in the tag family.
+    
+    :param img: The sonar image to search for tags in.
+    :type img: np.ndarray
+    :param quad_corners: The corners of the quadrilateral.
+    :type quad_corners: np.ndarray
+    :param data_bit_locations: The locations of the data bits for the potential tag in the sonar image.
+    :type data_bit_locations: np.ndarray
+    :param tag_params: The parameters of the AcTag and its family.
+    :type tag_params: AcTagParams
+    :param num_bit_corrections: The number of bit corrections to allow when checking for a tag.
+    :type num_bit_corrections: int
+    :return: A list of any tags that were found in this quad.
+    :rtype: list[list]
+    '''
     # Make clones of input values so we don't mutate them
     quad_corners = copy.deepcopy(quad_corners)
     data_bit_locations = copy.deepcopy(data_bit_locations)
@@ -189,11 +230,25 @@ def check_quad_for_tag(img: np.ndarray,
 
     return decoded_tags
 
-def add_sample_locations_to_axis(ax: plt.Axes, 
+def add_sample_locations_to_axis(ax: matplotlib.pyplot.Axes, 
                                  quads: list[np.ndarray], 
                                  tag_params: AcTagParams,
                                  img_dims: tuple[int, int]
                                  ) -> None:
+    '''
+    Adds the sampled data bit locations for each quad to the axis as green dots.
+
+    :param ax: The axis to add the data bit locations to.
+    :type ax: matplotlib.pyplot.Axes
+    :param quads: The quads to add the data bit locations for.
+    :type quads: list[np.ndarray]
+    :param tag_params: The parameters of the AcTag and its family.
+    :type tag_params: AcTagParams
+    :param img_dims: The dimensions of the image the quads are from.
+    :type img_dims: tuple[int, int]
+    :return: None
+    '''
+
     for quad in quads:
         # Find where the data bits for the tag should be in the sonar image
         data_bit_locations = get_data_bit_locations(quad, tag_params)
@@ -201,10 +256,22 @@ def add_sample_locations_to_axis(ax: plt.Axes,
             continue
         ax.scatter(data_bit_locations[:, 1], data_bit_locations[:, 0], s=1, c='g')
         
-def add_detected_tags_to_axis(ax: plt.Axes,
+def add_detected_tags_to_axis(ax: matplotlib.pyplot.Axes,
                               detected_tags: list[list],
                               img_dims: tuple[int, int]
                               ) -> None:
+    '''
+    Visualizes detected tags onto a matplotlib.pyplot.Axes.
+
+    :param ax: The axis to add the detected tags to.
+    :type ax: matplotlib.pyplot.Axes
+    :param detected_tags: The detected tags to visualize.
+    :type detected_tags: list[list]
+    :param img_dims: The dimensions of the image the tags are from.
+    :type img_dims: tuple[int, int]
+    :return: None
+    '''
+
     # For each detected tag
     for tag in detected_tags:
         # Draw lines between each pair of points

@@ -43,15 +43,16 @@ fn to_binary(c: char) -> Vec<i32> {
     }
 }
 
-/// '''
-/// Take the name of a family and parse the tag data bits
-/// from it for tag decoding.
+/// This is the Rust equivalent of the :func:`tag_parameters.AcTagParams.get_tags_in_family` function. This function 
+/// takes the name of an AcTag family, opens the family's file in the ``actag_families/generated_families``
+/// folder, and parses the data bit layouts for each tag in the family into a vector. This method DOES NOT
+/// support the use of file paths to specify the family file, only the name of the family.
 /// 
-/// Arguments: tag_family: The name of the tag family to use
-///
-/// Returns: Vec<Vec<i32>> - all of the tag in the family (as their data bits), including
-///                          rotations and reversals
-/// '''
+/// :param tag_family: The name of the AcTag family to use. The corresponding AcTag family file should be located in the ``actag_families/generated_families`` folder.
+/// :type tag_family: str
+/// :return: On success, a vector containing the data bit layouts for each tag in the family, including rotations and reversals.
+/// :rtype: PyResult<Vec<Vec<i32>>>
+/// 
 #[pyfunction]
 pub fn parse_apriltag_family(tag_family: String) -> PyResult<Vec<Vec<i32>>> {
     // ===== Make sure the tag_family is valid for sonar_fiducial_marker detection =====
@@ -198,8 +199,16 @@ pub fn parse_apriltag_family(tag_family: String) -> PyResult<Vec<Vec<i32>>> {
     Ok(all_tags_lut)
 }
 
-// Get the homography matrix that maps the tag into the sonar image,
-// then use that homography matrix to map the tag data bit locations into the sonar image
+/// Get the tag data bit locations within the sonar image, by calculating the homography
+/// that maps the tag into the sonar image.
+/// 
+/// :param quad: The quadrilateral to use as the central white square of the AcTag.
+/// :type quad: Vec<(i64, i64)>
+/// :param data_bits: The number of data bits in the AcTag family.
+/// :type data_bits: u64
+/// :return: The locations of the data bits in the sonar image.
+/// :rtype: Vec<(u64, u64)>
+/// 
 #[pyfunction]
 pub fn get_data_bit_locations(quad: Vec<(i64, i64)>, data_bits: u64) -> Vec<(u64, u64)> {
     // Given the tag parameters, determine the coordinates of the tag corners
@@ -267,23 +276,21 @@ pub fn get_data_bit_locations(quad: Vec<(i64, i64)>, data_bits: u64) -> Vec<(u64
     data_bit_sonar_img_vals_rounded
 }
 
-/// '''
-/// Takes a filtered image, corner points of a quad, the corresponding data bits, 
-/// and all of the tags in the family, and returns the detected tags in the quad.
+/// Determine bit values at each of the data bit locations and see if they match any of the tags in the tag family.
 ///
-/// Arguments: img - the filtered image to decode the potential tag from
-///            corner_points - the four corner points of the potential tag
-///            data_bit_cords - the image coordinates of the data bits for the potential tag
-///            tags_in_family - all of the tag in the family (as their data bits), including
-///                             rotations and reversals
-///            bit_corrections_allowed - the maximum number of data bit errors to correct
-///                                 when decoding tags
-///
-/// Returns: Vec<Vec<u64>> - A vector that contains the decoded tags. Each tag is a vector, with
-///                          the first element being the tag_id, followed by the row value of the 
-///                          first point, followed by the column value of the first point, and then
-///                          followed by the second, third and fourth points in the same way.
-/// '''
+/// :param img: The sonar image to search for tags in.
+/// :type img: &Vec<Vec<i32>>
+/// :param corner_points: The corners of the quadrilateral.
+/// :type corner_points: mut Vec<(i64, i64)>
+/// :param data_bit_cords: The locations of the data bits for the potential tag in the sonar image.
+/// :type data_bit_cords: &Vec<(u64, u64)>
+/// :param tags_in_family: The data bits of all of the tags in the AcTag family, including rotations and reversals.
+/// :type tags_in_family: &Vec<Vec<i32>>
+/// :param bit_corrections_allowed: The number of bit corrections to allow when checking for a tag.
+/// :type bit_corrections_allowed: u64
+/// :return: A vector of any tags that were found in this quad. Each tag is a vector, with the first element being the tag_id, followed by the row value of the first point, followed by the column value of the first point, and then followed by the second, third and fourth points in the same way.
+/// :rtype: Vec<Vec<u64>>
+/// 
 pub fn check_quad_for_tag(img: &Vec<Vec<i32>>, mut corner_points: Vec<(i64, i64)>, data_bit_cords: &Vec<(u64, u64)>,
                   tags_in_family: &Vec<Vec<i32>>, bit_corrections_allowed: u64) -> Vec<Vec<u64>> {
 
@@ -416,7 +423,23 @@ pub fn check_quad_for_tag(img: &Vec<Vec<i32>>, mut corner_points: Vec<(i64, i64)
     decoded_tags
 }
 
-// Same as check_quad_for_tag(), but acts as a wrapper so that python can call it for test cases
+/// Determine bit values at each of the data bit locations and see if they match any of the tags in the tag family.
+/// Same as check_quad_for_tag(), but parameters are passed by value instead of by reference, which allows Python to
+/// call it directly.
+///
+/// :param img: The sonar image to search for tags in.
+/// :type img: Vec<Vec<i32>>
+/// :param corner_points: The corners of the quadrilateral.
+/// :type corner_points: Vec<(i64, i64)>
+/// :param data_bit_cords: The locations of the data bits for the potential tag in the sonar image.
+/// :type data_bit_cords: Vec<(u64, u64)>
+/// :param tags_in_family: The data bits of all of the tags in the AcTag family, including rotations and reversals.
+/// :type tags_in_family: Vec<Vec<i32>>
+/// :param bit_corrections_allowed: The number of bit corrections to allow when checking for a tag.
+/// :type bit_corrections_allowed: u64
+/// :return: A vector of any tags that were found in this quad. Each tag is a vector, with the first element being the tag_id, followed by the row value of the first point, followed by the column value of the first point, and then followed by the second, third and fourth points in the same way.
+/// :rtype: Vec<Vec<u64>>
+/// 
 #[pyfunction]
 pub fn check_quad_for_tag_python_wrap(img: Vec<Vec<i32>>, corner_points: Vec<(i64, i64)>, data_bit_cords: Vec<(u64, u64)>,
                   tags_in_family: Vec<Vec<i32>>, bit_corrections_allowed: u64) -> Vec<Vec<u64>> {
@@ -466,24 +489,29 @@ pub fn tag_detection(filtered_img: &Vec<Vec<i32>>, quads: Vec<Vec<(i64, i64)>>,
     decoded_tags
 }
 
-/// '''
-/// Takes the detected tags and appends the range and azimuth information for each of the points.
+/// Takes the newly detected tags and appends the range and azimuth information for each of the points.
 ///
-/// Arguments: detected_tags - A vector that contains the decoded tags. Each tag is a vector, with
+/// :param detected_tags: A vector that contains the decoded tags. Each tag is a vector, with
 ///                          the first element being the tag_id, followed by the row value of the 
 ///                          first point, followed by the column value of the first point, and then
 ///                          followed by the second, third and fourth points in the same way.
-///            img_shape - the shape of the image in (rows, cols) format.
-///            min_range - the minimum range setting of the sonar.
-///            max_range - the maximum range setting of the sonar.
-///            horizontal_aperture - the horizontal aperture of the sonar in radians.
+/// :type detected_tags: Vec<Vec<u64>>
+/// :param img_shape: The shape of the image in (rows, cols) format.
+/// :type img_shape: (i64, i64)
+/// :param min_range: The minimum range of the sonar.
+/// :type min_range: f64
+/// :param max_range: The maximum range of the sonar.
+/// :type max_range: f64
+/// :param horizontal_aperture: The horizontal aperture of the sonar in radians.
+/// :type horizontal_aperture: f64
 ///
-/// Returns: Vec<Vec<u64>> - A vector that contains the decoded tags. Each tag is a vector, followed 
-///                          by the row value of the first point, followed by the column value of the 
-///                          first point, and then followed by the second, third and fourth points in 
-///                          the same way. This is then followed by the range and azimuth values of the 
-///                          first, second, third, and fourth points.
-/// '''
+/// :return: A vector that contains the decoded tags. Each tag is a vector. The first 
+///          value is the tag id, followed by the row value of the first point, followed 
+///          by the column value of the first point, and then followed by the second, 
+///          third and fourth points in the same way. This is then followed by the range 
+///          and azimuth values of the first, second, third, and fourth points.
+/// :rtype: Vec<Vec<f64>>
+/// 
 #[pyfunction]
 pub fn convert_tag_detections_to_range_azi_locations(detected_tags: Vec<Vec<u64>>, img_shape: (i64, i64), 
                                                      min_range: f64, max_range: f64, mut horizontal_aperture: f64) -> Vec<Vec<f64>> {
@@ -527,27 +555,31 @@ pub fn convert_tag_detections_to_range_azi_locations(detected_tags: Vec<Vec<u64>
 }
 
 /// '''
-/// Takes a filtered image, list of quads, AprilTag family, and assorted other information,
-/// and returns all of the successfully decoded tags.
+/// For each quad in the image, try to decode it as an AcTag. 
+/// Return a list of all of the decoded tags found in the image.
+///
+/// :param filtered_img: The filtered sonar image.
+/// :type filtered_img: Vec<Vec<i32>>
+/// :param quads: A list of quadrilaterals found in the image.
+/// :type quads: Vec<Vec<(i64, i64)>>
+/// :param min_range: The minimum range of the sonar.
+/// :type min_range: f64
+/// :param max_range: The maximum range of the sonar.
+/// :type max_range: f64
+/// :param horizontal_aperture: The horizontal aperture of the sonar in radians.
+/// :type horizontal_aperture: f64
+/// :param tag_family: The name of the AcTag family.
+/// :type tag_family: String
+/// :param bit_corrections_allowed: The number of bit corrections to perform when decoding the tag.
+/// :type bit_corrections_allowed: u64
+///
+/// :return: A vector containing all of the decoded tags found in the image. Each tag is a vector.
+///          The first value is the tag id, followed by the row value of the first point, followed
+///          by the column value of the first point, and then followed by the second, third and 
+///          fourth points in the same way. This is then followed by the range and azimuth values 
+///          of the first, second, third, and fourth points.
+/// :rtype: Vec<Vec<i32>>
 /// 
-/// This function mainly serves as a bridge between the Rust and Python code.
-///
-/// Arguments: filtered_img - the filtered image to decode the potential tag from
-///            quads - each of the quads (with their four corner points) which will be 
-///                    potentially decoded as tags
-///            min_range - the minimum range of the sonar
-///            max_range - the maximum range of the sonar
-///            horizontal_aperture - the horizontal aperture of the sonar in radians
-///            tag_family - name of the AprilTag family to look for in the sonar imagery
-///            bit_corrections_allowed - the maximum number of data bit errors to correct
-///                                      when decoding tags
-///
-/// Returns: Result<Vec<Vec<i32>>, String> - A Result, with a vector on success, and a String on 
-///                          failure. A vector that contains the decoded tags. Each tag is a vector, with
-///                          the first element being the tag_id, followed by the row value of the 
-///                          first point, followed by the column value of the first point, and then
-///                          followed by the second, third and fourth points in the same way.
-/// '''
 #[pyfunction]
 pub fn decode_tags(filtered_img: Vec<Vec<i32>>, quads: Vec<Vec<(i64, i64)>>, min_range: f64, 
                    max_range: f64, horizontal_aperture: f64, tag_family: String, 

@@ -1,7 +1,7 @@
 import numpy as np
 import sys
 
-path_to_actag_detection_src = __file__[:__file__.find("/actag.py")+1]
+path_to_actag_detection_src = __file__[:__file__.find("/actag") + 1] + "actag/actag_detection/"
 sys.path.append(path_to_actag_detection_src)
 
 import src.sonar_parameters as sprm
@@ -18,6 +18,42 @@ def get_contours(img: np.ndarray,
                  reject_by_tag_size: bool=True,
                  reject_by_area: bool=True,
                  ) -> list:
+    '''
+    Contours are identified using a border following algorithm described 
+    in "`Border following: new definition gives improved borders 
+    <https://researchrepository.murdoch.edu.au/id/eprint/18862/1/border_following.pdf>`_".
+      
+    In this implementation we iterate through the 'layers', or levels in 
+    the parenthood heirarchy. So the first layer identifies all of the 
+    shapes whose parent contour is the frame of the image. Then the 
+    second layer identifies all of the shapes whose parent contour is 
+    found in the first layer, and so on. The algorithm terminates when it
+    fails to find any contours in the layer it is working on, or in other 
+    words, when the image it is working on is a zero array.
+      
+    :param img: the image of which the contours will be found.
+    :type img: np.ndarray
+    :param sonar_params: The parameters of the sonar that took the image.
+    :type sonar_params: SonarParams
+    :param tag_params: The parameters of the tag that is being detected.
+    :type tag_params: AcTagParams
+    :param tag_size_tolerance: The tolerance for rejecting contours that are too long in the range or azimuth axes
+    :type tag_size_tolerance: float
+    :param tag_area_tolerance: The tolerance for rejecting contours that are too large or too small in pixel area
+    :type tag_area_tolerance: float
+    :param min_tag_area_ratio: The ratio of the smallest size of a tag when rotated to the full size of the tag
+    :type min_tag_area_ratio: float
+    :param reject_black_shape: Flag to reject black contours (i.e. outer area is white, inner is black)
+    :type reject_black_shape: bool
+    :param reject_white_shapes: Flag to reject white contours (i.e. outer area is black, inner is white)
+    :type reject_white_shapes: bool
+    :param reject_by_tag_size: Flag to reject contours that are too long in range or azimuth axes
+    :type reject_by_tag_size: bool
+    :param reject_by_area: Flag to reject contours that are too large or too small in pixel area
+    :type reject_by_area: bool
+    :return: A list containing all of the image contours.
+    :rtype: list
+    '''
     
     # Ensure that the inputs are valid
     if not isinstance(img, np.ndarray):
@@ -119,6 +155,16 @@ def get_contours(img: np.ndarray,
     return contour_list
     
 def merge_and_invert_colors(binary_img: np.ndarray) -> np.ndarray:
+    '''
+    Merge the outermost two layers and invert the colors of the image. 
+    This prepare the next layer of the image to be searched for contours.
+
+    :param binary_img: 2D image.
+    :type binary_img: np.ndarray:
+    :return: The merged and inverted image.
+    :rtype: np.ndarray
+    '''
+
     new_img = binary_img.copy()
     # Set anything connected to the first pixel to -1
     new_img = flood_fill(new_img, 0, 0, -1)
@@ -131,6 +177,21 @@ def merge_and_invert_colors(binary_img: np.ndarray) -> np.ndarray:
     return new_img
 
 def flood_fill(img: np.ndarray, row_seed: int, col_seed: int, fill_val: int) -> np.ndarray:
+    '''
+    Fill anything connected to the seeded pixel with the designated fill value.
+
+    :param img: 2D image.
+    :type img: np.ndarray
+    :param row_seed: The row index of the pixel used to start the fill.
+    :type row_seed: int
+    :param col_seed: The column index of the pixel used to start the fill.
+    :type col_seed: int
+    :param fill_val: The value with which to fill the seeded pixel and its connected neighbors.
+    :type fill_val: int
+    :return: The image that has been filled.
+    :rtype: np.ndarray
+    '''
+
     new_img = img.copy()
     # Fill using four-connected neighbors
     neighbors = np.array([[0, 1],   # Pixel to the right (col + 1)
@@ -168,6 +229,22 @@ def trace_contour(contour_img: np.ndarray,
                   col_seed: int, 
                   neighbors: np.ndarray
                   ) -> tuple[np.ndarray, list, int, list]:
+    '''
+    From a starting pixel, trace and return the entirety of the contour.
+
+    :param contour_img: Binarized 2D image for this layer.
+    :type contour_img: np.ndarray
+    :param searchable_img: Array to indicate if a given pixel is "searchable". Pixels part of, or inside of, a contour are marked so that they are not searchable in the current layer.
+    :type searchable_img: np.ndarray
+    :param row_seed: The row index of the starting pixel of the contour.
+    :type row_seed: int
+    :param col_seed: The column index of the starting pixel of the contour.
+    :type col_seed: int
+    :param neighbors: Array of the eight-connected neighbors of a pixel.
+    :type neighbors: np.ndarray
+    :return: A tuple containing the searchable image, the contour chain, the number of pixels in the contour, and the min/max pixel values of the contour.
+    :rtype: tuple[np.ndarray, list, int, list]
+    '''
     # Set up variables used in tracing contour
     fully_traced = False
     last_direction = 4
@@ -228,6 +305,16 @@ def trace_contour(contour_img: np.ndarray,
     return searchable_img, contour_pixel_chain, total_pixels_in_contour, [r_min, r_max, c_min, c_max]
 
 def convert_contour_list_to_img(contours_list: list, img_shape: tuple[int, int]) -> np.ndarray:
+    '''
+    Visualize a contour list onto an image of the specified shape.
+
+    :param contours_list: A list of contours to visualize.
+    :type contours_list: list
+    :param img_shape: The shape of the image to visualize the contours on.
+    :type img_shape: tuple[int, int]
+    :return: An image with the contours drawn.
+    :rtype: np.ndarray
+    '''
     # Initialize the image
     img = 0.5 * np.ones(img_shape)
     # Iterate through the contour list

@@ -2,15 +2,16 @@ import numpy as np
 import multiprocessing as mp
 
 def median_filter(img: np.ndarray, kernel_radius: int) -> np.ndarray:
-    """Median filter for 2D images.
+    '''
+    Median filter for 2D images.
 
-    Args:
-        img (np.ndarray): 2D image.
-        kernel_radius (int): Radius of the kernel.
-
-    Returns:
-        np.ndarray: Filtered image.
-    """
+    :param img: 2D image.
+    :type img: np.ndarray
+    :param kernel_radius: Radius of the kernel.
+    :type kernel_radius: int
+    :return: Filtered image.
+    :rtype: np.ndarray
+    '''
     # Ensure that the input parameters are valid
     if not isinstance(img, np.ndarray):
         if isinstance(img, list):
@@ -36,18 +37,20 @@ def median_filter(img: np.ndarray, kernel_radius: int) -> np.ndarray:
     return filtered_img
 
 
-def median_filter_multiprocessed(img: np.ndarray, kernel_radius: int, num_processes: int=None):
-    """Median filter for 2D images that leverages multiprocessing to speed up computation time.
+def median_filter_multiprocessed(img: np.ndarray, kernel_radius: int, num_processes: int=None) -> np.ndarray:
+    '''
+    Same as :func:`median_filter`, but leverages multiprocessing to speed up computation time.
 
-    Args:
-        img (np.ndarray): 2D image.
-        kernel_radius (int): Radius of the kernel.
-        num_processes (int): The number of processes to use. The default is 'None', which will attempt to 
-                             the maximum number of CPUs available, as reported by the OS.
+    :param img: 2D image.
+    :type img: np.ndarray
+    :param kernel_radius: Radius of the kernel.
+    :type kernel_radius: int
+    :param num_processes: The number of processes to use. The default is ``None``, which will attempt to use the maximum number of CPUs available, as reported by the OS.
+    :type num_processes: int, default_value=None
 
-    Returns:
-        np.ndarray: Filtered image.
-    """
+    :return: Filtered image.
+    :rtype: np.ndarray
+    '''
     # Ensure that the input parameters are valid
     if not isinstance(img, np.ndarray):
         if isinstance(img, list):
@@ -88,9 +91,19 @@ def median_filter_multiprocessed(img: np.ndarray, kernel_radius: int, num_proces
     # Return the filtered image
     return filtered_img
 
-def divide_array(arr_len: int, num_sections: int):
-    '''Divides an array into a specified number of sections and returns a list
-    containing the start and end indices for each section.'''
+def divide_array(arr_len: int, num_sections: int) -> list:
+    '''
+    Divides an array into a specified number of sections and 
+    returns a list containing the start and end indices for 
+    each section.
+
+    :param arr_len: Length of the array.
+    :type arr_len: int
+    :param num_sections: Number of sections to divide the array into.
+    :type num_sections: int
+    :return: List containing the start and end indices for each section.
+    :rtype: list
+    '''
     # Ensure that the input parameters are valid
     if arr_len < num_sections:
         raise ValueError("List length must be greater than or equal to number of portions")
@@ -108,8 +121,17 @@ def divide_array(arr_len: int, num_sections: int):
     # Return a list containing the start and end indices for each section
     return result
 
-def filter_sub_image(sub_img: np.ndarray, kernel_radius: int):
-    '''Filters a sub-image using a median filter.'''
+def filter_sub_image(sub_img: np.ndarray, kernel_radius: int) -> np.ndarray:
+    '''
+    Filters a sub-image using a median filter.
+    
+    :param sub_img: Sub-image to filter.
+    :type sub_img: np.ndarray
+    :param kernel_radius: Radius of the kernel.
+    :type kernel_radius: int
+    :return: Filtered sub-image.
+    :rtype: np.ndarray
+    '''
     # Extract the non-padded portion of the sub-image
     non_padded_sub_img = sub_img[kernel_radius:-kernel_radius, kernel_radius:-kernel_radius]
     # Create an empty image for the filtered values

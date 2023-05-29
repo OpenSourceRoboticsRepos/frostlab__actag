@@ -1,12 +1,10 @@
 # Actag Detection - Rust
 
-*NOTE: This open source library is currently a work in progress. The code is written for Python 3.9 and up, and is ready to be used. However, documentation, licensing, examples, and tests are currently a work in progress.*
-
 This module contains optimized Rust versions of the functions found in the [actag_detection](https://bitbucket.org/frostlab/actag/src/master/actag_detection/) module. By default, these functions are used in favor of the Python versions to enable fast AcTag detection. 
 
 ## Using this module
 
-To use this module, you will need a [conda](https://docs.conda.io/en/latest/) virtual environment setup with Python 3.9+. Install any necessary dependencies into your virtual environment with the following command:
+To use this module, you will need a [conda](https://docs.conda.io/en/latest/) virtual environment setup with Python 3.9 or higher. Install any necessary dependencies into your virtual environment with the following command:
 
 ```
 pip install -r requirements.txt

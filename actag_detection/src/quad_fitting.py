@@ -1,4 +1,5 @@
 import numpy as np
+import matplotlib.pyplot
 
 def fit_quadrilaterals_to_contours(contour_list: list[list], 
                                    img_shape: tuple[int, int],
@@ -9,25 +10,34 @@ def fit_quadrilaterals_to_contours(contour_list: list[list],
                                    required_inlier_ratio: float=0.8,
                                    parallel_threshold: float=0.9,
                                    use_same_random_vals: bool=False,
-                                   starting_roll_val: int=123456) -> list:
+                                   starting_roll_val: int=123456) -> list[np.ndarray]:
     
-    '''Attempts to fit a quadrilateral to each contour in the list, using a custom RANSAC algorithm.
+    '''
+    Attempts to fit a quadrilateral to each contour in the list, 
+    using a custom RANSAC algorithm.
     
-    Args:
-        contour_list: list[list] - A list of contours, of the form [layer_num, row1, col1, row2, col2, ...], 
-        img_shape: tuple[int, int] - The shape of the image, in the form (num_rows, num_cols),
-        random_seed: None (or int) - If specified, the discrete uniform random number generator will be seeded with this value. If not specified,
-                                     the random number generator will have a random seed, leading to new values each time it is run. 
-        points_per_line_ratio: float - The ratio of the number of points within a contour to use for each line fit,
-        dist_for_inlier: float - The distance threshold for a point to be considered an inlier,
-        desired_inlier_ratio: float - The desired ratio of inliers within the total number of points,
-        required_inlier_ratio: float - The required ratio of inliers within the total number of points,
-        parallel_threshold: float - Value used for determining whether or not two lines are parallel, when checking if the quad is a parallelogram,
-        use_same_random_vals: bool - Set to true to use the same random values each time (for testing purposes),
-        starting_roll_val: int - the starting roll value for when 'use_same_random_vals' is set to true
-        
-    Returns:
-        list - A list of the quadrilaterals containing the row and column values for each corner of the quadrilateral,
+    :param contour_list: A list of contours, with each contour having the form ``[layer_num, row1, col1, row2, col2, ...]``.
+    :type contour_list: list[list]
+    :param img_shape: The shape of the image, in the form ``(num_rows, num_cols)``.
+    :type img_shape: tuple[int, int]
+    :param random_seed: If specified, the discrete uniform random number generator will be seeded with this value. If not specified, the random number generator will have a random seed, leading to new values each time it is run. 
+    :type random_seed: None (or int)
+    :param points_per_line_ratio: The ratio of the number of points within a contour to use for each line fit.
+    :type points_per_line_ratio: float    
+    :param dist_for_inlier: The distance threshold for a point to be considered an inlier.
+    :type dist_for_inlier: float
+    :param desired_inlier_ratio: The desired ratio of inliers within the total number of points.
+    :type desired_inlier_ratio: float
+    :param required_inlier_ratio: The required ratio of inliers within the total number of points.
+    :type required_inlier_ratio: float
+    :param parallel_threshold: The value used for determining whether or not two lines are parallel, when checking if the quad is a parallelogram.
+    :type parallel_threshold: float
+    :param use_same_random_vals: Set to true to use repeatable random values, starting with the ``starting_roll_val``. Used to syncronize random values between Python & Rust versions of this function (for testing purposes).
+    :type use_same_random_vals: bool
+    :param starting_roll_val: The starting roll value for when ``use_same_random_vals`` is set to true.
+    :type starting_roll_val: int
+    :return: A list of quadrilaterals. Each quadrilateral is an np.ndarray that contains four corners, each of which is a tuple of the form [row, column].
+    :rtype: list[np.ndarray]
     '''
     
     # Initialize list to store the quadrilaterals
@@ -249,13 +259,19 @@ def fit_quadrilaterals_to_contours(contour_list: list[list],
     return quad_list
 
 # First, a number of helper functions, to make the code more readable and compact
-def get_intersection_of_lines(line_1, line_2):
+def get_intersection_of_lines(line_1, line_2) -> list[int, int]:
     '''
-    Args
-    ----
-    line_1:     A list of the form [solve_for, slope, intercept]
-    line_2:     A list of the form [solve_for, slope, intercept]
+    Calculate the intersection of two lines.
+    
+    :param line_1: The first line. It is stored as a list of the form ``[solve_for, slope, intercept]``, where ``solve_for`` is the equation form used to represent the line (``row`` or ``column``).
+    :type line_1: list[str, float, float]
+    :param line_2: The second line, formatted in the same way as ``line_1``.
+    :type line_2: list[str, float, float]
+    :return: The intersection of the two lines in the form ``[row, column]``, rounded to the nearest row and column index.
+    :rtype: list[int, int]
+    :raises ValueError: Raised if the two lines have the same slope, resulting in either 0 or infinite intersections.
     '''
+
     # Get the intersection of the two lines
     [solve_for_1, slope_1, intercept_1] = line_1
     [solve_for_2, slope_2, intercept_2] = line_2
@@ -286,32 +302,61 @@ def get_intersection_of_lines(line_1, line_2):
     # Return the intersection point
     return np.round([row, column]).astype(int)
 
-def distance_between_point_and_line_segment(point, line_point_1, line_point_2):
-        [rp, cp] = point
-        [r1, c1] = line_point_1
-        [r2, c2] = line_point_2
-        # Vector for the line segment
-        vec_12 = [r2 - r1, c2 - c1]
-        # Vector for line_point_1 to point
-        vec_1p = [rp - r1, cp - c1]
-        # Vector for line_point_2 to point
-        vec_2p = [rp - r2, cp - c2]
-        # Dot products
-        dp_12_2p = np.dot(vec_12, vec_2p)
-        dp_12_1p = np.dot(vec_12, vec_1p)
-        # Handle when closest point is line_point_2
-        if dp_12_2p > 0:
-            dist = np.sqrt(vec_2p[0]**2 + vec_2p[1]**2)
-        # Handle when the closest point is line_point_1
-        elif dp_12_1p < 0:
-            dist = np.sqrt(vec_1p[0]**2 + vec_1p[1]**2)
-        # Handle when the closest point is between line_point_1 and line_point_2
-        else:
-            dist = abs(vec_12[0] * vec_1p[1] - vec_12[1] * vec_1p[0]) / np.sqrt(vec_12[0]**2 + vec_12[1]**2)
-        # Return the distance
-        return dist
+def distance_between_point_and_line_segment(point: np.ndarray, line_point_1: np.ndarray, line_point_2: np.ndarray) -> float:
+    '''
+    Calculates the smallest distance between a point and a line. The line is represented by two points.
+
+    :param point: 2D point, of the form ``[row, column]``.
+    :type point: np.ndarray
+    :param line_point_1: A point on the line segment, of the form ``[row, column]``.
+    :type line_point_1: np.ndarray
+    :param line_point_2: A different point on the line segment, in the same form as ``line_point_1``.
+    :type line_point_2: np.ndarray
+    :return: The smallest distance between the point and any point on the line.
+    :rtype: float
+    '''    
+
+    [rp, cp] = point
+    [r1, c1] = line_point_1
+    [r2, c2] = line_point_2
+    # Vector for the line segment
+    vec_12 = [r2 - r1, c2 - c1]
+    # Vector for line_point_1 to point
+    vec_1p = [rp - r1, cp - c1]
+    # Vector for line_point_2 to point
+    vec_2p = [rp - r2, cp - c2]
+    # Dot products
+    dp_12_2p = np.dot(vec_12, vec_2p)
+    dp_12_1p = np.dot(vec_12, vec_1p)
+    # Handle when closest point is line_point_2
+    if dp_12_2p > 0:
+        dist = np.sqrt(vec_2p[0]**2 + vec_2p[1]**2)
+    # Handle when the closest point is line_point_1
+    elif dp_12_1p < 0:
+        dist = np.sqrt(vec_1p[0]**2 + vec_1p[1]**2)
+    # Handle when the closest point is between line_point_1 and line_point_2
+    else:
+        dist = abs(vec_12[0] * vec_1p[1] - vec_12[1] * vec_1p[0]) / np.sqrt(vec_12[0]**2 + vec_12[1]**2)
+    # Return the distance
+    return dist
     
-def distance_between_point_and_line(point, line_type, slope, intercept):
+def distance_between_point_and_line(point: np.ndarray, line_type: str, slope: float, intercept: float) -> float:
+    '''
+    Calculate the smallest distance between a point and a line. 
+    The line is represented by an equation form (``row`` or ``column``), 
+    a slope, and an intercept.
+
+    :param point: 2D point, of the form ``[row, column]``.
+    :type point: np.ndarray
+    :param line_type: The form of the equation for the line, either ``row`` or ``column``.
+    :type line_type: str
+    :param slope: The slope of the line.
+    :type slope: float
+    :param intercept: The intercept of the line.
+    :type intercept: float
+    :return: The smallest distance between the point and any point on the line.
+    :rtype: float
+    '''
     [r, c] = point
     # For r = slope c + intercept (x = m y + b)
     if line_type == 'row':
@@ -320,10 +365,19 @@ def distance_between_point_and_line(point, line_type, slope, intercept):
     else:
         return abs(intercept + slope * r - c) / np.sqrt(1 + slope**2)
         
-def least_squares_line_fit(line_points: np.ndarray):
-    # Fit a line to the points, trying forms y = m x + b and x = m y + b to see which is the better fit
-    # This is necessary because linear regression for vertical lines is very poor with the form y = m x + b
-    # likewise for horizontal lines we do not want to use the form x = m y + b
+def least_squares_line_fit(line_points: np.ndarray) -> tuple[str, float, float]:
+    '''
+    Fit a line to the points using least squares, trying forms ``y = m * x + b`` and 
+    ``x = m * y + b`` to see which is the better fit. This is necessary because linear 
+    regression for vertical lines is very poor with the form ``y = m * x + b``; likewise 
+    for horizontal lines we do not want to use the form ``x = m * y + b``.
+    
+    :param line_points: The points used to fit a line to.
+    :type line_points: np.ndarray
+    :return: The form of the line fit (``row`` or ``column``), the slope, and the intercept.
+    :rtype: tuple(str, float, float)
+    '''
+
     try:
         [num_points, _] = line_points.shape
     except ValueError:
@@ -363,6 +417,25 @@ def least_squares_line_fit(line_points: np.ndarray):
 def get_random_point_and_fit_line(shape_points: np.ndarray, points_per_line: int, 
                                   use_same_random_vals: bool, rand: np.random.Generator, 
                                   supplied_roll_value: int=0) -> list[float, float, float, np.ndarray]:
+    '''
+    Randomly sample ``points_per_line`` points from ``shape_points`` with the provided random 
+    number generator, and then fit a line to these points using least squares. If ``use_same_random_vals`` 
+    is true, roll to the ``supplied_roll_value`` instead of randomly.
+
+    :param shape_points: All of the points in the contour, to randomly sample from.
+    :type shape_points: np.ndarray
+    :param points_per_line: The number of points to sample for a line.
+    :type points_per_line: int
+    :param use_same_random_vals: If true, sample points starting at the ``supplied_roll_value`` instead of randomly.
+    :type use_same_random_vals: bool
+    :param rand: A random number generator used to sample randomly.
+    :type rand: np.random.Generator
+    :param supplied_roll_value: If ``use_same_random_vals`` is true, then sample points starting from this value.
+    :type supplied_roll_value: int
+    :return: A list, containing the form of the line (``row`` or ``column``), the slope, the intercept, and any leftover points from shape_points that were not used to fit this line.
+    :rtype: list[float, float, float, np.ndarray]
+    '''
+
     # Get the total number of points in the shape
     [rows, _] = shape_points.shape
 
@@ -386,7 +459,18 @@ def get_random_point_and_fit_line(shape_points: np.ndarray, points_per_line: int
     # Return the line parameters and the leftover points.
     return [solve_for, slope, intercept, leftover_points]
 
-def add_quads_to_axis(ax, quads):
+def add_quads_to_axis(ax: matplotlib.pyplot.Axes, quads: list) -> matplotlib.pyplot.Axes:
+    '''
+    Draw a set of quadrilaterals onto a matplotlib axis for visualization.
+
+    :param ax: The matplotlib axes to draw the quadrilaterals onto.
+    :type ax: matplotlib.pyplot.Axes
+    :param quads: A list of quadrilaterals to draw onto the axis.
+    :type quads: list
+    :return: The matplotlib axes with the quadrilaterals drawn onto it.
+    :rtype: matplotlib.pyplot.Axes
+    '''
+
     for quad_pts in quads:
         for pt in quad_pts:
             ax.scatter(pt[1], pt[0], c='g', s=2)

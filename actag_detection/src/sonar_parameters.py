@@ -1,14 +1,17 @@
 import numpy as np
 
 class SonarParams:
-    def __init__(self, min_range: float, max_range: float, horizontal_aperture: float) -> None:
-        """Constructor for the SonarParams class.
+    '''
+    Class that contains the parameters of the sonar.    
         
-        Args:
-            min_range (float): Minimum range of the sonar in meters.
-            max_range (float): Maximum range of the sonar in meters.
-            horizontal_aperture (float): Horizontal aperture of the sonar in radians.
-        """
+    :param min_range: Minimum range of the sonar in meters.
+    :type min_range: float
+    :param max_range:  Maximum range of the sonar in meters.
+    :type max_range: float
+    :param horizontal_aperture: Horizontal aperture of the sonar in radians.
+    :type horizontal_aperture: float
+    '''
+    def __init__(self, min_range: float, max_range: float, horizontal_aperture: float) -> None:
         # Set the input parameters as attributes of the class
         self.min_range = min_range
         self.max_range = max_range

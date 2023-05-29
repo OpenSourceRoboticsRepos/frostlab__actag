@@ -8,7 +8,16 @@ root_path = '/'.join(cur_file_path.split('/')[:-2])
 sys.path.append(root_path)
 
 class AcTagParams:
-    def __init__(self, tag_family, tag_size) -> None:
+    '''
+    Stores the parameters of an AcTag family. It also finds the the tag family file and parses the
+    data into memory.
+
+    :param tag_family: The name of a AcTag family found in the actag_families/generated_families folder, or the path to a valid AcTag family file. See the `actag_families <https://bitbucket.org/frostlab/actag/src/master/actag_families/>`_ module for more information.
+    :type tag_family: str
+    :param tag_size: The length of the inner white square of the physical AcTag used in meters.
+    :type tag_size: float
+    '''
+    def __init__(self, tag_family: str, tag_size: float) -> None:
         # See if the user passed us a path for the tag family
         if tag_family.endswith('.java'):
             self.path_to_tag_family = tag_family
@@ -43,7 +52,16 @@ class AcTagParams:
         self.tags_in_family = self.get_tags_in_family(self.path_to_tag_family)
     
     # TODO: Clean up this function
-    def get_tags_in_family(self, file_path) -> list[list]:
+    def get_tags_in_family(self, file_path: str) -> list[list]:
+        '''
+        This function parses the data from the AcTag family file and returns a list containing the data bit layouts
+        for each tag in the family.
+
+        :param file_path: The path to the AcTag family file.
+        :type file_path: str
+        :return: A list containing the data bit layouts for each tag in the family, including rotations and reversals.
+        :rtype: list[list]
+        '''
 
         error_message = "This AcTag family doesn't meet specification for use with the actag repository. " + \
                     "Please refer to the README in the actag_families folder and make sure that you " + \
@@ -129,10 +147,12 @@ class AcTagParams:
 
         # Return the all_tags_lut array
         return all_tags_lut
-   
-if __name__ == "__main__":
-    ## Example class setup
+    
+def main():
+     ## Example class setup
     tag_family = "AcTag24h10"
     tag_size = 3 / 7 # For 1 meter (outer dimensions) tag w/ 24 data bits.
     tagp = AcTagParams(tag_family, tag_size)
-    
+   
+if __name__ == "__main__":
+    main()

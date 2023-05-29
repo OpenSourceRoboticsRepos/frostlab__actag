@@ -1,7 +1,5 @@
 # Actag Detection
 
-*NOTE: This open source library is currently a work in progress. The code is written for Python 3.9 and up, and is ready to be used. However, documentation, licensing, examples, and tests are currently a work in progress.*
-
 ![Alt text](../actag_families/image_files/example_images/BadgeFigureJustDetection.png "AcTags detected by a camera and a sonar.")
 
 AcTags are fiducial markers that can be detected through both light and sound. Detection through light is achieved by taking advantage of the contrast between the dark acoustic foam and the light aluminum surface, which enables an AcTag to be seen by a camera. Detection through sound, on the other hand, is accomplished by the contrast of the scattering effects between rough and smooth surfaces. The rough surface of the acoustic foam generates high intensity returns even when the AcTag is not perpendicular to the sound wave. However, the smooth aluminum surface only reflects high intensities when it is perpendicular to the sonar, thus producing regions of light and dark pixels in the sonar that allow the AcTag to be detected.
@@ -13,7 +11,7 @@ The [apriltag](https://github.com/AprilRobotics/apriltag) repository and this [a
 
 ![Alt text](../actag_families/image_files/example_images/ResultImage.png "AcTag detected by a sonar.")
 
-To use this library, you will need to have Python 3.9+ installed. Before detecting AcTags with the AcTag class, install any necessary dependencies with the following command:
+To use this library, you will need to have Python 3.9 or higher installed. Before detecting AcTags with the AcTag class, install any necessary dependencies with the following command:
 
 ```
 pip install -r requirements.txt

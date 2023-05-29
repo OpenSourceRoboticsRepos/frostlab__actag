@@ -7,18 +7,20 @@ use pyo3::exceptions::{PyValueError};
 use rug::float::Round;
 use rug::Float;
 
-/// '''
-/// This function finds the intersection of two lines. As parameters, it must
-/// be specified which form each of the lines are in. Row form is x = m y + b, 
-/// while column form is y = m x + b.
+/// Rust equivalent of :func:`quad_fitting.get_intersection_of_lines`.
 /// 
-/// Arguments: line_1 - the slope and y-intercept of the first line
-///            line_2 - the slope and y-intercept of the second line
-///            line_1_row - True if line 1 is in 'row" form, or false for 'column'
-///            line_2_row - True if line 2 is in 'row" form, or false for 'column'
+/// :param line_1: Slope and intercept of the first line.
+/// :type line_1: (f64, f64)
+/// :param line_2: Slope and intercept of the second line.
+/// :type line_2: (f64, f64)
+/// :param line_1_row: ``true`` if line 1 is in ``row`` form, or ``false`` for ``column`` form.
+/// :type line_1_row: bool
+/// :param line_2_row: ``true`` if line 2 is in ``row`` form, or ``false`` for ``column``.
+/// :type line_2_row: bool
+/// :return: The intersection of the two lines in the form ``(row, column)``, rounded to the nearest row and column index.
+/// :rtype: PyResult<(i64, i64)>
+/// :raises ValueError: Raised if the two lines have the same slope, resulting in either 0 or infinite intersections.
 ///
-/// Returns: (i32, i32) - A tuple with the x and y coordinates of the intersection
-/// '''
 #[pyfunction]
 pub fn get_intersection_of_lines(line_1: (f64, f64), line_2: (f64, f64), line_1_row: bool, line_2_row: bool) -> PyResult<(i64, i64)> {
     // Initalize variables
@@ -66,7 +68,6 @@ pub fn get_intersection_of_lines(line_1: (f64, f64), line_2: (f64, f64), line_1_
 }
 
 
-/// '''
 /// This function finds the smallest distance between a point and a line segment.
 /// 
 /// Arguments: point - the row and column number of the point
@@ -74,7 +75,7 @@ pub fn get_intersection_of_lines(line_1: (f64, f64), line_2: (f64, f64), line_1_
 ///            line_point_2 - the row and column number of the second point of the line segment
 ///
 /// Returns: f64 - The smallest distance between the point and the line segment
-/// '''
+///
 pub fn distance_between_point_and_line_segment(point: (f64, f64), line_point_1: (f64, f64), line_point_2: (f64, f64)) -> f64 {
     // Initalize variables
     let rp = point.0;
@@ -121,13 +122,12 @@ pub fn distance_between_point_and_line_segment(point: (f64, f64), line_point_1: 
     dist
 }
 
-/// Same as above , but with integers for the line_points
+/// Same as above, but with integers for the line_points
 pub fn distance_between_point_and_line_segment_i64(point: (f64, f64), line_point_1: (i64, i64), line_point_2: (i64, i64)) -> f64 {
     distance_between_point_and_line_segment(point, (line_point_1.0 as f64, line_point_1.1 as f64), 
                                         (line_point_2.0 as f64, line_point_2.1 as f64))
 }
 
-/// '''
 /// This function finds the smallest distance between a point and a line.
 /// 
 /// Arguments: point - the row and column number of the point
@@ -136,7 +136,7 @@ pub fn distance_between_point_and_line_segment_i64(point: (f64, f64), line_point
 ///            is_row_form - true if the line is in 'row" form, or false for 'column'
 ///
 /// Returns: f64 - The smallest distance between the point and the line
-/// '''
+///
 pub fn distance_between_point_and_line(point: (f64, f64), slope: f64, intercept: f64, is_row_form: bool) -> f64{
     // Initalize variables
     let r = point.0;
@@ -152,15 +152,17 @@ pub fn distance_between_point_and_line(point: (f64, f64), slope: f64, intercept:
     }
 }
 
-/// '''
-/// Fit a line to the points, trying forms y = m x + b and x = m y + b to see which is the better fit
-/// This is necessary because linear regression for vertical lines is very poor with the form y = m x + b
-/// likewise for horizontal lines we do not want to use the form x = m y + b
+/// Fit a line to the points using least squares, trying forms y = m x + b and 
+/// x = m y + b to see which is the better fit. This is necessary because linear 
+/// regression for vertical lines is very poor with the form y = m x + b; likewise 
+/// for horizontal lines we do not want to use the form x = m y + b.
 /// 
-/// Arguments: line_points - all the points to fit the line to with least squares
+/// :param line_points: The points used to fit a line to.
+/// :type line_points: ndarray::Array2<f64>
+/// :return: A vector containing the fitted line, containing the form (1 for 'row', 
+/// 0 for 'column), the slope, and the intercept.
+/// :rtype: Vec<f64>
 ///
-/// Returns: Vec<f64> - Returns a vector with is_row_form as a float, slope as a float, and intercept as a float
-/// '''
 pub fn least_squares_line_fit(line_points: ndarray::Array2<f64>) -> Vec<f64> {
     // Make necessary transformations
     let mut vec_a1: Vec<f64> = line_points.clone().into_raw_vec();
@@ -232,25 +234,37 @@ pub fn least_squares_line_fit(line_points: ndarray::Array2<f64>) -> Vec<f64> {
     results
 }
 
-// Same as least_squares_line_fit(), but no ndarray so Python can call it
+/// Rust equivalent of :func:`quad_fitting.least_squares_line_fit`.
+/// 
+/// :param line_points: The points used to fit a line.
+/// :type line_points: Vec<(f64, f64)>
+/// :return: A vector containing the fitted line in the following format: ``[equation form, slope, intercept]``. The ``equation form`` will be 1 for ``row`` form or 0 for ``column`` form.
+/// :rtype: Vec<f64>
+///
 #[pyfunction]
 pub fn least_squares_line_fit_python_wrap(line_points: Vec<(f64, f64)>) -> Vec<f64> {
     least_squares_line_fit(crate::vec_tup_to_arr2_f32(line_points))
 }
 
-/// '''
-/// Fit a line to the points, trying forms y = m x + b and x = m y + b to see which is the better fit
-/// This is necessary because linear regression for vertical lines is very poor with the form y = m x + b
-/// likewise for horizontal lines we do not want to use the form x = m y + b
+/// Randomly sample 'points_for_line' points from 'shape_points' with the provided random number generator, 
+/// and then fit a line to these points using least squares. If 'use_same_random_vals' is true, roll to the 
+/// 'supplied_roll_value' instead of randomly.
 /// 
-/// Arguments: shape_points - A numpy array of shape (N, 2) where N is the number of points in the shape.
-///            points_for_line - The number of sequential points to sample for the line.
-///            check_for_inliers - A boolean indicating whether or not to check for inliers during this step.
-///            set_roll_value - used to set the exact roll value, but will be ignored if less than zero.
+/// :param shape_points: All of the points in the contour, to randomly sample from.
+/// :type shape_points: &mut Vec<(f64, f64)>
+/// :param points_for_line: The number of points to sample for a line.
+/// :type points_for_line: u64
+/// :param use_same_random_vals: If true, sample points starting at the 'supplied_roll_value' instead of randomly.
+/// :type use_same_random_vals: bool
+/// :param rand: A random number generator used to sample randomly.
+/// :type rand: &mut Rng
+/// :param supplied_roll_value: If 'use_same_random_vals' is true, then sample points starting from this value.
+/// :type supplied_roll_value: u32
+/// :return: A vector containing the fitted line and the leftover points. The first three values represent the fitted line, being the form (1 for 'row', 
+/// 0 for 'column), the slope, and the intercept. The remaining values are the row and column values of leftover points from shape_points that 
+/// were not used to fit this line.
+/// :rtype: Vec<f64>
 ///
-/// Returns: Vec<64> - returns is_row_form as a float, slope as a float, and intercept as a float
-///          Also returns leftover_points in shape_points
-/// '''
 pub fn get_random_point_and_fit_line(shape_points: &mut Vec<(f64, f64)>, points_for_line: u64, 
                                      use_same_random_vals: bool, rand: &mut Rng, supplied_roll_value: u32) -> Vec<f64> {
     // Get the rows/number of points left in the shape
@@ -296,7 +310,23 @@ pub fn get_random_point_and_fit_line(shape_points: &mut Vec<(f64, f64)>, points_
     results
 }
 
-// Same as get_random_point_and_fit_line(), but no rand parameter so Python can call it
+
+/// Randomly sample 'points_for_line' points from 'shape_points' with the provided random number generator, 
+/// and then fit a line to these points using least squares. If 'use_same_random_vals' is true, roll to the 
+/// 'supplied_roll_value' instead of randomly. This function is the same as get_random_point_and_fit_line(), 
+/// but there is no 'rand' parameter so that Python can call it directly.
+/// 
+/// :param shape_points: All of the points in the contour, to randomly sample from.
+/// :type shape_points: &mut Vec<(f64, f64)>
+/// :param points_for_line: The number of points to sample for a line.
+/// :type points_for_line: u64
+/// :param use_same_random_vals: If true, sample points starting at the 'supplied_roll_value' instead of randomly.
+/// :type use_same_random_vals: bool
+/// :param supplied_roll_value: If 'use_same_random_vals' is true, then sample points starting from this value.
+/// :type supplied_roll_value: u32
+/// :return: A vector containing the fitted line and the leftover points. The first three values represent the fitted line, being the form (1 for 'row', 0 for 'column), the slope, and the intercept. The remaining values are the row and column values of leftover points from shape_points that were not used to fit this line.
+/// :rtype: Vec<f64>
+///
 #[pyfunction]
 pub fn get_random_point_and_fit_line_python_wrap(shape_points: Vec<(f64, f64)>, points_for_line: u64,
                                                  use_same_random_vals: bool, supplied_roll_value: u32) -> Vec<f64> {
@@ -306,41 +336,44 @@ pub fn get_random_point_and_fit_line_python_wrap(shape_points: Vec<(f64, f64)>, 
 
 }
 
-/// '''
 /// Computes the vector of two points.
 ///  
 /// Arguments: p1 - First point to use
 ///            p2 - Second point to use
 /// 
 /// Returns: (f64, f64) - The vector of the two points
-/// '''
+///
 fn compute_vector(p1: (i64, i64), p2: (i64, i64)) -> (f64, f64) {
     let v = (p1.0 - p2.0, p1.1 - p2.1);
     let den = ((v.0.pow(2) + v.1.pow(2)) as f64).sqrt();
     ((v.0 as f64) / den, (v.1 as f64) / den)
 }
 
-/// '''
-/// Fit a quadrilateral to each contour in the list of contours, 
-/// using RANSAC and Least Squares to obtain the best fit that we
-/// can find, and return a list of the corner points for each quadrilateral.
+/// Attempts to fit a quadrilateral to each contour in the list, using a custom RANSAC algorithm.
 ///  
-/// Arguments: contour_list - the list of all of the contours in the image. Each contour is a Vec<i64>
-///            img_shape - the shape of the image in (rows, cols) format.
-///            random_seed - If specified, the discrete uniform random number generator will be seeded with this value. If not specified,
-///                          the random number generator will have a random seed, leading to new values each time it is run.
-///            points_per_line_ratio - the ratio of the number of points within a contour to use for each line fit
-///            dist_for_inlier - the distance threshold for a point to be considered an inlier
-///            desired_inlier_percentage - the desired ratio of inliers within the total number of points
-///            required_inlier_percentage - the required ratio of inliers within the total number of points
-///            parallel_threshold - value used for determining whether or not two lines are parallel, when checking if the quad is a parallelogram
-///            use_same_random_vals - This is used for testing purposes. If set to true, the random numbers used by the Rust and Python functions will be the same.
-///            starting_roll_val - the starting roll value for when 'use_same_random_vals' is set to true
-///
-/// Returns: Vec<Vec<(i64, i64)>> - returns a vector of vectors, with a vector for each quadrilateral.
-///                                 Each quadrilateral vector contains four tuples for each of the four 
-///                                 corners.
-/// '''
+/// :param contour_list: A list of contours, with each contour having the form [layer_num, row1, col1, row2, col2, ...].
+/// :type contour_list: Vec<Vec<i64>>
+/// :param img_shape: The shape of the image, in the form (num_rows, num_cols).
+/// :type img_shape: (i64, i64)
+/// :param random_seed: If specified, the discrete uniform random number generator will be seeded with this value. If not specified, the random number generator will have a random seed, leading to new values each time it is run. 
+/// :type random_seed: Option<u32>
+/// :param points_per_line_ratio: The ratio of the number of points within a contour to use for each line fit.
+/// :type points_per_line_ratio: f64
+/// :param dist_for_inlier: The distance threshold for a point to be considered an inlier.
+/// :type dist_for_inlier: f64
+/// :param desired_inlier_percentage: The desired ratio of inliers within the total number of points.
+/// :type desired_inlier_percentage: f64
+/// :param required_inlier_percentage: The required ratio of inliers within the total number of points.
+/// :type required_inlier_percentage: f64
+/// :param parallel_threshold: The value used for determining whether or not two lines are parallel, when checking if the quad is a parallelogram.
+/// :type parallel_threshold: f64
+/// :param use_same_random_vals: Set to true to use repeatable random values, starting with the 'starting_roll_val'. Used to syncronize random values between Python & Rust versions of this function (for testing purposes).
+/// :type use_same_random_vals: bool
+/// :param starting_roll_val: The starting roll value for when 'use_same_random_vals' is set to true.
+/// :type starting_roll_val: u32
+/// :return: A vector of quadrilaterals. Each quadrilateral contains four corners, each of which is a tuple of the form (row, column).
+/// :rtype: Vec<Vec<(i64, i64)>>
+/// 
 #[pyfunction]
 pub fn fit_quadrilaterals_to_contours(contour_list: Vec<Vec<i64>>, img_shape: (i64, i64), random_seed: Option<u32>, 
                                       points_per_line_ratio: f64, dist_for_inlier: f64, desired_inlier_percentage: f64, 

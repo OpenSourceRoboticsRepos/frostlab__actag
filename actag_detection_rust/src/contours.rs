@@ -3,46 +3,40 @@ use ndarray::prelude::*;
 use ndarray::OwnedRepr;
 use itertools_num::linspace;
 
-/// '''
-/// Contours are identified using a border following algorithm described by T.D. Haig and his coauthors.
-/// The paper for the algorithm can be found at https://researchrepository.murdoch.edu.au/id/eprint/18862/1/border_following.pdf
+/// Rust equivalent of :func:`contour_identification.get_contours`.
 ///
-// Given the qualifications we define for a valid tag, the contour that we care about is a high intensity
-/// quadrilateral, found inside of a low intensity quadrilateral, so in our implementation of the algorithm
-/// we skip over any layers wherein we would be identifying the contours of low intensity shapes, and only
-/// process the layers where we are looking at high intensity shapes.
-///
-/// In this implementation we iterate through the 'layers', or levels in the parenthood heirarchy. So the first
-/// layer identifies all of the shapes whose parent contour is the frame of the image. Then the second layer
-/// identifies all of the shapes whose parent contour is found in the first layer, and so on. The algorithm
-/// terminates when it fails to find any contours in the layer it is working on, or in other words, when the
-/// image it is working on is a zero array.
-///
-/// Additionally, given we have a known tag size, we can reject contours that are too small or too large. This
-/// is controlled by the various flags.
-///
-/// Arguments: img - the image of which the contours will be found.
-///            min_range - Minimum range of the sonar in meters
-///            max_range - Maximum range of the sonar in meters
-///            horizontal_aperture - Horizontal aperture of the sonar in radians
-///            tag_size - Side length of the white square on the inside of the tag in meters
-///            tag_size_tolerance - The tolerance for rejecting contours that are too long in the range or azimuth axes
-///            tag_area_tolerance - The tolerance for rejecting contours that are too large or too small in pixel area
-///            min_tag_area_ratio - The ratio of the smallest size of a tag when rotated to the full size of the tag
-///            reject_black_shape - Flag to reject black contours (i.e. outer area is white, inner is black)
-///            reject_white_shapes - Flag to reject white contours (i.e. outer area is black, inner is white)
-///            reject_by_tag_size - Flag to reject contours that are too long in range or azimuth axes
-///            reject_by_area - Flag to reject contours that are too large or too small in pixel area
-///
-/// Returns: Vec<Vec<i32>> - The vector containing all of the image contours.
-/// '''
-/// img: np.ndarray, 
+/// :param img: the image of which the contours will be found.
+/// :type img: Vec<Vec<i32>>
+/// :param min_range: Minimum range of the sonar in meters
+/// :type min_range: f64
+/// :param max_range: Maximum range of the sonar in meters
+/// :type max_range: f64
+/// :param horizontal_aperture: Horizontal aperture of the sonar in radians
+/// :type horizontal_aperture: f64
+/// :param tag_size: Side length of the white square on the inside of the tag in meters
+/// :type tag_size: f64
+/// :param tag_size_tolerance: The tolerance for rejecting contours that are too long in the range or azimuth axes
+/// :type tag_size_tolerance: f64
+/// :param tag_area_tolerance: The tolerance for rejecting contours that are too large or too small in pixel area
+/// :type tag_area_tolerance: f64
+/// :param min_tag_area_ratio: The ratio of the smallest size of a tag when rotated to the full size of the tag
+/// :type min_tag_area_ratio: f64
+/// :param reject_black_shape: Flag to reject black contours (i.e. outer area is white, inner is black)
+/// :type reject_black_shape: bool
+/// :param reject_white_shapes: Flag to reject white contours (i.e. outer area is black, inner is white)
+/// :type reject_white_shapes: bool
+/// :param reject_by_tag_size: Flag to reject contours that are too long in range or azimuth axes
+/// :type reject_by_tag_size: bool
+/// :param reject_by_area: Flag to reject contours that are too large or too small in pixel area
+/// :type reject_by_area: bool
+/// :return: The vector containing all of the image contours.
+/// :rtype: Vec<Vec<i32>>
+/// 
 #[pyfunction]
 pub fn get_contours(img: Vec<Vec<i32>>, min_range: f64, max_range: f64, horizontal_aperture: f64,
                         tag_size: f64, tag_size_tolerance: f64, tag_area_tolerance: f64, min_tag_area_ratio: f64,
                         reject_black_shape: bool, reject_white_shapes: bool,
                         reject_by_tag_size: bool, reject_by_area: bool) -> Vec<Vec<usize>> {
-
     // Convert Vec<Vec<i32>> to Array2<i32>
     let img_arr: ArrayBase<OwnedRepr<i32>, Dim<[usize; 2]>> = crate::vec2_to_arr2_i32(img);
 
@@ -339,14 +333,15 @@ pub fn get_contours(img: Vec<Vec<i32>>, min_range: f64, max_range: f64, horizont
     contour_list
 }
 
-/// '''
-/// Takes in a list of contours and the image dimensions and outputs a binary image with the contours drawn on it
+/// Visualize a contour list onto an binary image with the specified dimensions.
 ///
-/// Arguments: contour_list - A vector containing all of the contours
-///            img_shape - a tuple containing the shape of the image
-///
-/// Returns: Vec<Vec<i32>> - An image with all of the contours plotted
-/// '''
+/// :param contour_list: A list of contours to visualize.
+/// :type contour_list: Vec<Vec<i32>>
+/// :param img_shape: The shape of the image to plot the contours onto.
+/// :type img_shape: (usize, usize)
+/// :return: An image with the contours drawn.
+/// :rtype: Vec<Vec<i32>>
+/// 
 #[pyfunction]
 pub fn plot_contours(contour_list: Vec<Vec<i32>>, img_shape: (usize, usize)) -> Vec<Vec<i32>> {
     // Create an empty image of the specified size
