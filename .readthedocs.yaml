@@ -11,11 +11,12 @@ build:
   tools:
     python: "3.9"
     rust: "1.64"
-  commands:
-    - cd actag_detection_rust
-    - maturin develop --release
+  jobs:
+    post_install:
+      - cd actag_detection_rust
+      - maturin develop --release
 
-# Setup the conda environemtn
+# Setup the conda environment
 conda:
   environment: docs/environment.yml
 
