@@ -21,7 +21,8 @@ build:
     python: "miniconda3-4.7"
     rust: "1.64"
   jobs:
-    post_install:
+    pre_build:
+      - conda init bash
       - conda activate readthedocs
       - cd actag_detection_rust
       - maturin develop --release
