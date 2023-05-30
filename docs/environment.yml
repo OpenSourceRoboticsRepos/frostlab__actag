@@ -9,3 +9,4 @@ dependencies:
   - myst-parser
   - maturin
   - patchelf
+  - linkify-it-py
