@@ -23,8 +23,7 @@ build:
   jobs:
     pre_build:
       - conda init bash
-      - pwd
-      - . ~/.bashrc
+      - exec bash
       - conda activate readthedocs
       - cd actag_detection_rust
       - maturin develop --release
