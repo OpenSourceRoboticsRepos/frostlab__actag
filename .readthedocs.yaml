@@ -23,11 +23,10 @@ build:
   jobs:
     pre_build:
       - conda init bash
-      - cd ../
       - pwd
-      - source ~/.bashrc
+      - source /home/docs/.bashrc
       - conda activate readthedocs
-      - cd actag/actag_detection_rust
+      - cd actag_detection_rust
       - maturin develop --release
 
 # Build documentation in the docs/ directory with Sphinx
