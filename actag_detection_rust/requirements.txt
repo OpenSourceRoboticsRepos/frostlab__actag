@@ -1,2 +1,6 @@
 maturin
 patchelf
+pip
+numpy
+myst-parser
+linkify-it-py

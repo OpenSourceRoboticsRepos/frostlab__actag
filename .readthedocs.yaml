@@ -19,10 +19,8 @@ build:
       - python setup.py install
 
       # Install actag_optimized_functions
-      - ls -al
-      - pwd
-      - maturin build --release --manifest-path actag_detection_rust/Cargo.toml --target-dir .
-      - pip install *.whl
+      - maturin build --release --manifest-path actag_detection_rust/Cargo.toml
+      - pip install actag_detection_rust/target/wheels/*.whl
 
 # Install dependencies with Python
 python:
