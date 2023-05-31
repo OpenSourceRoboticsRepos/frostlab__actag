@@ -11,6 +11,8 @@ build:
   tools:
     rust: "1.64"
     python: "3.9"
+  apt_packages:
+    - m4
   jobs:
     post_install:
       # Install actag
