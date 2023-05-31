@@ -1,0 +1,6 @@
+pip
+numpy
+myst-parser
+maturin
+patchelf
+linkify-it-py
