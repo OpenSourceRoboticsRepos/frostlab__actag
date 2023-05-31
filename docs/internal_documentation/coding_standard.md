@@ -1,4 +1,4 @@
-# Coding Standard
+# Docstring Standard
 
 This is the coding standard used for writing Docstrings for Sphinx, using the [Sphinx docstring format](https://sphinx-rtd-tutorial.readthedocs.io/en/latest/docstrings.html#the-sphinx-docstring-format). Note that there is currently no standard for the code itself, or the inline comments.
 
