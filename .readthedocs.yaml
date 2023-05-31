@@ -13,7 +13,6 @@ build:
   os: ubuntu-20.04
   tools:
     rust: "1.64"
-    python: "miniconda3-4.7"
   jobs:
     post_install:
       # Install actag
