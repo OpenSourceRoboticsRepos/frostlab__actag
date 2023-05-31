@@ -67,7 +67,7 @@ class AcTag:
     :type quads_use_same_random_vals: bool
     :param quads_starting_roll_val: The starting roll value used for when ``quads_use_same_random_vals`` is set to True.
     :type quads_starting_roll_val: int
-    :param decoding_num_bit_corrections: The number of bit corrections allowed during the coding process.
+    :param decoding_num_bit_corrections: The number of bit corrections allowed during the coding process. THis value must be greater than 0 and less than half of the minimum hamming distance of the AcTag family.
     :type decoding_num_bit_corrections: int
     :param use_optimized_rust_code: If true, will use the optimized Rust code, which runs significantly faster. If false, will use the Python code.
     :type use_optimized_rust_code: bool
@@ -132,7 +132,7 @@ class AcTag:
         self.use_optimized_rust_code = use_optimized_rust_code
 
 
-    def run_detection_python(self, sonar_img: np.ndarray) -> np.ndarray:
+    def run_detection_python(self, sonar_img: np.ndarray) -> list[list[int, np.ndarray, np.ndarray]]:
         '''
         Runs the full detection algorithm on the given sonar image with Python functions. 
         Slower than :func:`run_detection_rust`.
@@ -140,7 +140,7 @@ class AcTag:
         :param sonar_img: The sonar image to run the detection algorithm on.
         :type sonar_img: np.ndarray
         :return: The list of detected tags.
-        :rtype: np.ndarray
+        :rtype: list[list[int, np.ndarray, np.ndarray]]
 
         :meta private:
         '''
@@ -177,14 +177,14 @@ class AcTag:
                                     self.decoding_num_bit_corrections)
         return detected_tags
 
-    def run_detection_rust(self, sonar_img: np.ndarray) -> np.ndarray:
+    def run_detection_rust(self, sonar_img: np.ndarray) -> list[list[int, np.ndarray, np.ndarray]]:
         '''
         Runs the full detection algorithm on the given sonar image with the Rust functions.
         
         :param sonar_img: The sonar image to run the detection algorithm on.
         :type sonar_img: np.ndarray
         :return: The list of detected tags.
-        :rtype: np.ndarray
+        :rtype: list[list[int, np.ndarray, np.ndarray]]
 
         :meta private:
         '''
@@ -250,7 +250,7 @@ class AcTag:
 
         return detected_tags_rearranged
         
-    def run_detection(self, sonar_img: np.ndarray) -> np.ndarray:
+    def run_detection(self, sonar_img: np.ndarray) -> list[list[int, np.ndarray, np.ndarray]]:
         '''
         Runs the full detection algorithm on the given sonar image. 
 
@@ -261,24 +261,24 @@ class AcTag:
             4. Fit quadrilaterals to the contours.
             5. Decode the tags.
             
-        :param sonar_img: The sonar image to run the detection algorithm on. The image should have the maxumim range and maximum azimuth value as the first entry in the array, and the minimum range and minimum azimuth value as the last entry in the array.
+        :param sonar_img: The sonar image. The first row, last row, first column, and last column of the image should correspond with the maximum range, minimum range, maximum azimuth, and minimum azimuth of the sonar, respectively. 
         :type sonar_img: np.ndarray
-        :return: The list of detected tags.
-        :rtype: np.ndarray
+        :return: The list of detected tags. Each detected tag is a list of the form ```[tag_id, corner_indices, range_and_azimuth_values]```. ```tag_id``` is an integer value indicating the tag ID in the specified tag family. ```corner_indices``` is a 2D numpy array containing ```[row, column]``` pairs for each of the four corners of the tag. The top-left tag corner is first, followed by the top-right, and around in a clockwise fashion. Note that "top-left" refers to the corner in the top-left of the AcTag's image file, not the corner which happens to appear in the top-left of the current sonar image. ```range_and_azimuth_values``` is a 2D numpy array with ```[range, azimuth]``` pairs (in meters and radians, respectively) corresponding to each of the four corners, in the same order as ```corner_indices```.
+        :rtype: list[list[int, np.ndarray, np.ndarray]]
         '''
         if(self.use_optimized_rust_code):
             return self.run_detection_rust(sonar_img)
         else:
             return self.run_detection_python(sonar_img)
     
-    def visualize_detection(self, sonar_img: np.ndarray) -> np.ndarray:
+    def visualize_detection(self, sonar_img: np.ndarray) -> list[list[int, np.ndarray, np.ndarray]]:
         '''
-        Runs the full detection algorithm and visualizes each step of the process using matplotlib.
+        Same as :func:`run_detection`, but also visualizes each step of the process using matplotlib.
 
-        :param sonar_img: The sonar image to run the detection algorithm on and visualize.
+        :param sonar_img: The sonar image. The first row, last row, first column, and last column of the image should correspond with the maximum range, minimum range, maximum azimuth, and minimum azimuth of the sonar, respectively.
         :type sonar_img: np.ndarray
-        :return: The list of detected tags.
-        :rtype: np.ndarray
+        :return: The list of detected tags. Each detected tag is a list of the form ```[tag_id, corner_indices, range_and_azimuth_values]```. ```tag_id``` is an integer value indicating the tag ID in the specified tag family. ```corner_indices``` is a 2D numpy array containing ```[row, column]``` pairs for each of the four corners of the tag. The top-left tag corner is first, followed by the top-right, and around in a clockwise fashion. Note that "top-left" refers to the corner in the top-left of the AcTag's image file, not the corner which happens to appear in the top-left of the current sonar image. ```range_and_azimuth_values``` is a 2D numpy array with ```[range, azimuth]``` pairs (in meters and radians, respectively) corresponding to each of the four corners, in the same order as ```corner_indices```.
+        :rtype: list[list[int, np.ndarray, np.ndarray]]
         '''
         fig, ((ax1, ax2, ax3), (ax4, ax5, ax6)) = plt.subplots(2, 3, figsize=(12, 6))
         ax1.imshow(sonar_img, cmap='gray')

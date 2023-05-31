@@ -422,7 +422,7 @@ def get_random_point_and_fit_line(shape_points: np.ndarray, points_per_line: int
     number generator, and then fit a line to these points using least squares. If ``use_same_random_vals`` 
     is true, roll to the ``supplied_roll_value`` instead of randomly.
 
-    :param shape_points: All of the points in the contour, to randomly sample from.
+    :param shape_points: All of the points in the contour to randomly sample from.
     :type shape_points: np.ndarray
     :param points_per_line: The number of points to sample for a line.
     :type points_per_line: int

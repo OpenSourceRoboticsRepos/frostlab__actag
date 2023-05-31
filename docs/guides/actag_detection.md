@@ -4,7 +4,7 @@
 
 AcTags are fiducial markers that can be detected through both light and sound. Detection through light is achieved by taking advantage of the contrast between the dark acoustic foam and the light aluminum surface, which enables an AcTag to be seen by a camera. Detection through sound, on the other hand, is accomplished by the contrast of the scattering effects between rough and smooth surfaces. The rough surface of the acoustic foam generates high intensity returns even when the AcTag is not perpendicular to the sound wave. However, the smooth aluminum surface only reflects high intensities when it is perpendicular to the sonar, thus producing regions of light and dark pixels in the sonar that allow the AcTag to be detected.
 
-The [apriltag](https://github.com/AprilRobotics/apriltag) repository and this [actag_detection](https://bitbucket.org/frostlab/actag/src/master/actag_detection/) module can be used to detect AcTags in a camera and sonar, respectively. To detect an AcTag in a sonar view, see the [Detecting AcTags with a Sonar](#markdown-header-detecting-actags-with-a-sonar) section below for information. To detect AcTags in a camera view, see the [Detecting AcTags with a Camera](#markdown-header-detecting-actags-with-a-camera) section below for information.
+The [actag](https://bitbucket.org/frostlab/actag/src/master/) repository and [apriltag](https://github.com/AprilRobotics/apriltag) repository can be used to detect AcTags in a sonar and camera, respectively. To detect an AcTag in a sonar view, see [Detecting AcTags with a Sonar](#markdown-header-detecting-actags-with-a-sonar). To detect AcTags in a camera view, see [Detecting AcTags with a Camera](#markdown-header-detecting-actags-with-a-camera).
 
 
 (markdown-header-detecting-actags-with-a-sonar)=
@@ -12,20 +12,25 @@ The [apriltag](https://github.com/AprilRobotics/apriltag) repository and this [a
 
 ![Alt text](../../actag_families/image_files/example_images/ResultImage.png "AcTag detected by a sonar.")
 
-To use this library, you will need to have Python 3.9 or higher installed. Before detecting AcTags with the AcTag class, install any necessary dependencies with the following command:
+### Prerequisites
+To use this library, you will need to have Python 3.9 or higher installed. Download the [actag](https://bitbucket.org/frostlab/actag/src/master/) repository onto your computer, and then install any necessary dependencies by running the following command in the [actag_detection](https://bitbucket.org/frostlab/actag/src/master/actag_detection/) folder:
 
 ```
 pip install -r requirements.txt
 ```
 
-Once an AcTag has been captured in a sonar image, you can use the ```AcTag``` class to detect it. The AcTag class takes a sonar image as input, and returns a list of all the detected tags. For each tag, the tag id, corner indices, and corner range and azimuth values will be returned. Follow the steps below to use the AcTag class:
+You will also need to navigate to the [actag_detection_rust](https://bitbucket.org/frostlab/actag/src/master/actag_detection_rust/) folder and follow the instructions in the README.md to install the optimized functions for improved performance.
 
-1. Import the AcTag detector class:
+
+### How to Detect AcTags with a Sonar
+Once an AcTag has been captured in a sonar image, you can use the {class}`AcTag <actag.AcTag>` class to detect it. The {class}`AcTag <actag.AcTag>` class takes a sonar image as input, and returns a list of all the detected tags. For each tag, the tag id, corner indices, and corner range and azimuth values will be returned. Follow the steps below to use the {class}`AcTag <actag.AcTag>` class:
+
+1. Import the {class}`AcTag <actag.AcTag>` class:
 ```
 from actag import AcTag
 ```
 
-2. Initialize an AcTag object. See the [AcTag class parameters](#markdown-header-detecting-actag-class-parameters) section for information on the parameters. For example: 
+2. Initialize an AcTag object. See the {class}`AcTag <actag.AcTag>` class for information on the parameters. For example: 
 ```
 actagDetector = AcTag(min_range=0.1, max_range=1.5, horizontal_aperture=1.0472, 
                       vertical_aperture=0.20944, tag_family="AcTag24h10", 
@@ -33,59 +38,25 @@ actagDetector = AcTag(min_range=0.1, max_range=1.5, horizontal_aperture=1.0472,
                       adaptive_threshold_kernel_radius=8, adaptive_threshold_offset=1)
 ```
 
-3. Run the detection algorithm on a sonar image, for example: 
+3. Call {meth}`run_detection <actag.AcTag.run_detection>` with the sonar image. For example: 
 ```
 detected_tags = detector.run_detection(my_sonar_image)
 ```
 Note that the sonar image should be a 2D numpy array with the format: 
 ```
-[[(0, 0),  ...,  (0, -1)],			 [[(max_range, max_azimuth), ..., (max_range, min_azimuth)],
-[    ...,  ...,    ...  ],    ->      [         ...,             ...,            ...,         ],
-[(-1, 0),  ..., (-1, -1)]]			  [(min_range, max_azimuth), ..., (min_range, min_azimuth)]]
+[[(0, 0),  ...,  (0, -1)],        [[(max_range, max_azimuth), ..., (max_range, min_azimuth)],
+[    ...,  ...,    ...  ],   ->    [         ...,             ...,            ...,         ],
+[(-1, 0),  ..., (-1, -1)]]         [(min_range, max_azimuth), ..., (min_range, min_azimuth)]]
 ```
-You can also run the detection algorithm with a visualization of each step using the following command:
+You can also run the detection algorithm with a visualization of each step using {meth}`visualize_detection <actag.AcTag.visualize_detection>`. For example:
 ```
 detected_tags = detector.visualize_detection(my_sonar_image)
 ```
 
-4. Parse the results.  ```detected_tags``` will be a list of each of the detected tags. Each detected tag will be an array of the form ```[tag_id, corner_indices, range_and_azimuth_values]``` where ```tag_id``` is an integer value indicating the tag ID in the specified tag family, ```corner_indices``` is a 2D numpy array containing the row and column values for each of the four corners of the tag with the top-left tag corner first, followed by top-right, and around in a clockwise fashion, and ```range_and_azimuth_values``` is a 2D numpy array with the range (in meters) and azimuth (in radians) values corresponding to each of the four corners, in the same order as ```corner_indices```.
-
-(markdown-header-detecting-actag-class-parameters)=
-### AcTag class parameters
-
-Below are the parameters for the AcTag class:
-
-| Parameter | Type | Default Value| Explanation |
-|-----------|------|--------|-------------|
-| min_range | float | N/A | The minimum range setting on the sonar used to capture this image. |
-| max_range | float | N/A | The maximum range setting on the sonar used to capture this image. |
-| horizontal_aperature | float | N/A | The horizontal aperature setting (in radians) on the sonar used to capture this image.  |
-| vertical_aperature | float | N/A | The vertical aperature setting (in radians) on the sonar used to capture this image. |
-| tag_family | str | N/A | The name of a AcTag family found in the actag_families/generated_families folder, or the path to a valid AcTag family file. See the [actag_families](https://bitbucket.org/frostlab/actag/src/master/actag_families/) module for more information. |
-| tag_size | float | N/A | The length of the inner square of white data bits in meters. |
-| median_filter_kernel_radius | int | N/A | The neighborhood radius for the median filter. |
-| adaptive_threshold_kernel_radius | int | N/A | The neighborhood radius for the adaptive threshold. |
-| adaptive_threshold_offset | float | N/A | The offset value for the adaptive threshold |
-| contours_tag_size_tolerance | float | 0.2 | The error tolerance for contours bigger than the tag_size. Contours with an x or y length longer than ```tag_size * (1 + contours_tag_size_tolerance)``` will be rejected. |
-| contours_tag_area_tolerance | float | 0.2 | The error tolerance for contours outside the range of expected tag areas. Contours with an area outside of the tolerances will be rejected.
-| contours_min_tag_area_ratio|float|0.1| Determines the minimum expected tag area, as ```max_expected_area * contours_min_tag_area_ratio``` |
-| contours_reject_black_shapes | bool | True | Determines whether the contour rejection algorithm should reject edges that contours that go from white to black. When true, this will reject contours that can't be the inner quadrilateral of an AcTag.
-| contours_reject_white_shapes | bool | False | Determines whether the contour rejection algorithm should reject edges that contours that go from black to white. When false, this won't reject contours that can be the inner quadrilateral of an AcTag.
-| contours_reject_by_tag_size | bool | True | If true, will reject contours outside of the tag_size error tolerances. |
-| contours_reject_by_area | bool | True | If true, will reject contours outside of the tag area error tolerances. |
-| quads_random_seed | int or None | None | If specified, the discrete uniform random number generator will be seeded with this value. If not specified, the random number generator will have a random seed, leading to new values each time it is run. |
-| quads_points_per_line_ratio | float | 0.1 | The ratio of the number of points within a contour to use for each line fit. |
-| quads_dist_for_inlier | float | 2.5 | The distance threshold for a point to be considered an inlier. |
-| quads_desired_inlier_ratio | float | 0.85 |  The desired ratio of inliers within the total number of points. |
-| quads_required_inlier_ratio | float | 0.8 |  The required ratio of inliers within the total number of points to successfully fit a quadrilateral. |
-| quads_parallel_threshold | float | 0.9 | Value used for determining whether or not two lines are parallel, when checking if the quad is a parallelogram. |
-| quads_use_same_random_vals | bool | False | This is used for testing purposes. If set to True, the random numbers used by the Rust and Python functions will be the same.  |
-| quads_starting_roll_val | int | 123456 | The starting roll value used for when 'quads_use_same_random_vals' is set to True. |
-| decoding_num_bit_corrections | int | 4 | The number of bit corrections allowed during the coding process. |
-| use_optimized_rust_code | bool | True | If true, will use the optimized Rust code, which runs significantly faster. If false, will use the Python code. |
+4. Parse the results.  ```detected_tags``` will be a list of each of the detected tags. Each detected tag is a list of the form ```[tag_id, corner_indices, range_and_azimuth_values]```. ```tag_id``` is an integer value indicating the tag ID in the specified tag family. ```corner_indices``` is a 2D numpy array containing ```[row, column]``` pairs for each of the four corners of the tag. The top-left tag corner is first, followed by the top-right, and around in a clockwise fashion. Note that "top-left" refers to the corner in the top-left of the AcTag's image file, not the corner which happens to appear in the top-left of the current sonar image. ```range_and_azimuth_values``` is a 2D numpy array with ```[range, azimuth]``` pairs (in meters and radians, respectively) corresponding to each of the four corners, in the same order as ```corner_indices```.
 
 ### Example Script
-The [detect_actag.py](https://bitbucket.org/frostlab/actag/src/master/actag_detection/example_scripts/detect_actag.py) script in the [example_scripts](https://bitbucket.org/frostlab/actag/src/master/actag_detection/example_scripts/) folder gives an example of how to use the AcTag class to detect an AcTag. It also demonstrates how to parse the result and plot the information on the original image.
+The [detect_actag.py](https://bitbucket.org/frostlab/actag/src/master/actag_detection/example_scripts/detect_actag.py) script in the [example_scripts](https://bitbucket.org/frostlab/actag/src/master/actag_detection/example_scripts/) folder gives an example of how to use the {class}`AcTag <actag.AcTag>` to detect an AcTag. It also demonstrates how to parse the result and plot the information on the original image.
 
 (markdown-header-detecting-actags-with-a-camera)=
 ## Detecting AcTags with a Camera
@@ -112,7 +83,7 @@ To detect an AcTag within a camera view, you'll first need to import your AcTag 
     ...
 ```
 
-7. Append a line with your tag family's name onto the end of this define. For example, if my tag family's name was "AcTag24h10", I would append the following line onto the end of the define:
+7. Append a line with your tag family's name onto the end of this define. For example, if my tag family's name was ``AcTag24h10``, I would append the following line onto the end of the define:
 
 ```
     _(AcTag24h10)                           \
@@ -123,4 +94,4 @@ To detect an AcTag within a camera view, you'll first need to import your AcTag 
 Now that your AcTag family is imported into the [apriltag](https://github.com/AprilRobotics/apriltag) repository, you are ready to detect AcTags with the ```apriltag``` class. The ```apriltag``` class takes a camera image as input, and returns a list of all the detected tags. Before you give your camera image to the ```apriltag``` class, you'll need to convert the image to greyscale and invert it. This will make the AcTag a valid AprilTag. See the [AprilTag User Guide](https://github.com/AprilRobotics/apriltag/wiki/AprilTag-User-Guide) repository for information on how to call the ```apriltag``` class in Python, C, Matlab, or Julia.
 
 ### Example Script
-The [detect_actag_camera.py](https://bitbucket.org/frostlab/actag/src/master/actag_detection/example_scripts/detect_actag_camera.py) script in the [example_scripts](https://bitbucket.org/frostlab/actag/src/master/actag_detection/example_scripts/) folder gives an example of how to use the apriltag class to detect an AcTag in Python.
+The [detect_actag_camera.py](https://bitbucket.org/frostlab/actag/src/master/actag_detection/example_scripts/detect_actag_camera.py) script in the [example_scripts](https://bitbucket.org/frostlab/actag/src/master/actag_detection/example_scripts/) folder gives an example of how to use the ```apriltag``` class to detect an AcTag in Python.

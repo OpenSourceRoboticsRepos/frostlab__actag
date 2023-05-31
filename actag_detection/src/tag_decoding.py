@@ -30,7 +30,7 @@ def decode_tags(img: np.ndarray,
     :type tag_params: AcTagParams
     :param num_bit_corrections: The number of bit corrections to perform when decoding the tag.
     :type num_bit_corrections: int
-    :return: A list of all of the decoded tags found in the image. Each tag will be returned in the form of  [tag_id, [corner points in image in correct order], [range and azimuth of corner points, in order]].
+    :return: A list of all of the decoded tags found in the image. Each tag is a list, with the form ``[tag_id, [corner points in image in correct order], [range and azimuth of corner points in order]]``.
     :rtype: list[list]
     '''
 
@@ -121,8 +121,7 @@ def check_quad_for_tag(img: np.ndarray,
                        num_bit_corrections: int
                        ) -> list[list]:
     '''
-    Determine bit values at each of the data bit locations and 
-    see if they match any of the tags in the tag family.
+    Determine bit values at each of the data bit locations, and if there is a match, return the corresponding tag.
     
     :param img: The sonar image to search for tags in.
     :type img: np.ndarray
@@ -134,7 +133,7 @@ def check_quad_for_tag(img: np.ndarray,
     :type tag_params: AcTagParams
     :param num_bit_corrections: The number of bit corrections to allow when checking for a tag.
     :type num_bit_corrections: int
-    :return: A list of any tags that were found in this quad.
+    :return: A list of any tags that were found in this quad. Each tag is a list, with the form ``[tag_id, [corner points in image in correct order], [range and azimuth of corner points in order]]``.
     :rtype: list[list]
     '''
     # Make clones of input values so we don't mutate them

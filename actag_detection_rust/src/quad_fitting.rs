@@ -311,20 +311,19 @@ pub fn get_random_point_and_fit_line(shape_points: &mut Vec<(f64, f64)>, points_
 }
 
 
-/// Randomly sample 'points_for_line' points from 'shape_points' with the provided random number generator, 
-/// and then fit a line to these points using least squares. If 'use_same_random_vals' is true, roll to the 
-/// 'supplied_roll_value' instead of randomly. This function is the same as get_random_point_and_fit_line(), 
-/// but there is no 'rand' parameter so that Python can call it directly.
+/// Rust equivalent of :func:`quad_fitting.get_random_point_and_fit_line`. Randomly sample ``points_for_line``
+/// points from ``shape_points`` and then fit a line to these points using least squares. If ``use_same_random_vals``
+/// is true, roll to the ``supplied_roll_value`` instead of randomly.
 /// 
-/// :param shape_points: All of the points in the contour, to randomly sample from.
+/// :param shape_points: All of the points in the contour to randomly sample from.
 /// :type shape_points: &mut Vec<(f64, f64)>
 /// :param points_for_line: The number of points to sample for a line.
 /// :type points_for_line: u64
-/// :param use_same_random_vals: If true, sample points starting at the 'supplied_roll_value' instead of randomly.
+/// :param use_same_random_vals: If true, sample points starting at the ``supplied_roll_value`` instead of randomly.
 /// :type use_same_random_vals: bool
-/// :param supplied_roll_value: If 'use_same_random_vals' is true, then sample points starting from this value.
+/// :param supplied_roll_value: If ``use_same_random_vals`` is true, then sample points starting from this value.
 /// :type supplied_roll_value: u32
-/// :return: A vector containing the fitted line and the leftover points. The first three values represent the fitted line, being the form (1 for 'row', 0 for 'column), the slope, and the intercept. The remaining values are the row and column values of leftover points from shape_points that were not used to fit this line.
+/// :return: A vector containing the fitted line and the leftover points. The first three values are the equation form of the line (1 for ``row``, 0 for ``column``), the slope, and the intercept. The remaining values are the row and column values of leftover points from ``shape_points`` that were not used to fit this line.
 /// :rtype: Vec<f64>
 ///
 #[pyfunction]
@@ -349,11 +348,11 @@ fn compute_vector(p1: (i64, i64), p2: (i64, i64)) -> (f64, f64) {
     ((v.0 as f64) / den, (v.1 as f64) / den)
 }
 
-/// Attempts to fit a quadrilateral to each contour in the list, using a custom RANSAC algorithm.
-///  
-/// :param contour_list: A list of contours, with each contour having the form [layer_num, row1, col1, row2, col2, ...].
+/// Rust equivalent of :func:`quad_fitting.fit_quadrilaterals_to_contours`.
+/// 
+/// :param contour_list: A list of contours, with each contour having the form ``[layer_num, row1, col1, row2, col2, ...]``.
 /// :type contour_list: Vec<Vec<i64>>
-/// :param img_shape: The shape of the image, in the form (num_rows, num_cols).
+/// :param img_shape: The shape of the image, in the form ``(num_rows, num_cols)``.
 /// :type img_shape: (i64, i64)
 /// :param random_seed: If specified, the discrete uniform random number generator will be seeded with this value. If not specified, the random number generator will have a random seed, leading to new values each time it is run. 
 /// :type random_seed: Option<u32>
@@ -367,11 +366,11 @@ fn compute_vector(p1: (i64, i64), p2: (i64, i64)) -> (f64, f64) {
 /// :type required_inlier_percentage: f64
 /// :param parallel_threshold: The value used for determining whether or not two lines are parallel, when checking if the quad is a parallelogram.
 /// :type parallel_threshold: f64
-/// :param use_same_random_vals: Set to true to use repeatable random values, starting with the 'starting_roll_val'. Used to syncronize random values between Python & Rust versions of this function (for testing purposes).
+/// :param use_same_random_vals: Set to true to use repeatable random values, starting with the ``starting_roll_val``. Used to syncronize random values between Python & Rust versions of this function (for testing purposes).
 /// :type use_same_random_vals: bool
-/// :param starting_roll_val: The starting roll value for when 'use_same_random_vals' is set to true.
+/// :param starting_roll_val: The starting roll value for when ``use_same_random_vals`` is set to true.
 /// :type starting_roll_val: u32
-/// :return: A vector of quadrilaterals. Each quadrilateral contains four corners, each of which is a tuple of the form (row, column).
+/// :return: A vector of quadrilaterals. Each quadrilateral contains four corners, each of which is a tuple of the form ``(row, column)``.
 /// :rtype: Vec<Vec<(i64, i64)>>
 /// 
 #[pyfunction]
