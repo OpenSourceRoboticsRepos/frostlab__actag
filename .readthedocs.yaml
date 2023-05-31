@@ -15,7 +15,14 @@ build:
     python: "miniconda3-4.7"
   jobs:
     post_install:
+      # Install Rust
+      - curl --proto '=https' --tlsv1.2 https://sh.rustup.rs -sSf --verbose | sh -s -- -y
+      - . "$HOME/.cargo/env"
+
+      # Install actag
       - python setup.py install
+
+      # Install actag_optimized_functions
       - cd actag_detection_rust
       - maturin develop --release
 
