@@ -12,13 +12,10 @@ conda:
 build:
   os: ubuntu-20.04
   tools:
+    rust: "1.64"
     python: "miniconda3-4.7"
   jobs:
     post_install:
-      # Install Rust
-      - curl --proto '=https' --tlsv1.2 https://sh.rustup.rs -sSf --verbose | sh -s -- -y
-      - . "$HOME/.cargo/env"
-
       # Install actag
       - python setup.py install
 
