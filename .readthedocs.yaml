@@ -12,7 +12,7 @@ conda:
 build:
   os: ubuntu-20.04
   tools:
-    - python: "miniconda3-4.7"
+    python: "miniconda3-4.7"
   jobs:
     post_install:
       - python setup.py install
