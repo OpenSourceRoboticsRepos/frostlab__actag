@@ -18,8 +18,8 @@ setup(
     license='BSD 2-Clause License',
     python_requires=">=3.9",
     install_requires=[
-        'opencv-python'
-        'matplotlib'
+        'opencv-python',
+        'matplotlib',
         'numpy'
     ],
 )
