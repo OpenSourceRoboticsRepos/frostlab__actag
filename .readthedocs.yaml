@@ -5,14 +5,12 @@
 # Required
 version: 2
 
-# Setup the conda environment
-conda:
-  environment: docs/environment.yml
-
+# Setup Build
 build:
   os: ubuntu-20.04
   tools:
     rust: "1.64"
+    python: "3.9"
   jobs:
     post_install:
       # Install actag
@@ -20,7 +18,14 @@ build:
 
       # Install actag_optimized_functions
       - cd actag_detection_rust
-      - maturin develop --release
+      - maturin build --release
+      - pip install target/wheels/*.whl
+
+# Install dependencies with Python
+python:
+  version: 3.9
+  install:
+    - requirements: docs/requirements.txt
 
 # Build documentation in the docs/ directory with Sphinx
 sphinx:
