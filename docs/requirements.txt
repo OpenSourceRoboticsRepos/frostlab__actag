@@ -1,5 +1,0 @@
-myst-parser
-maturin
-patchelf
-numpy
-linkify-it-py
