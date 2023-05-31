@@ -18,6 +18,8 @@ build:
 
       # Install actag_optimized_functions
       - cd actag_detection_rust
+      - ls -al
+      - pwd
       - maturin build --release
       - pip install target/wheels/*.whl
 
