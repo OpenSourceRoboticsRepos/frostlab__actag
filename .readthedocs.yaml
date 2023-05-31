@@ -6,20 +6,20 @@
 version: 2
 
 # Install Python dependencies
-python:
-   install:
-   - requirements: docs/requirements.txt
+# python:
+#    install:
+#    - requirements: docs/requirements.txt
 
 # Setup the conda environment
 conda:
   environment: docs/environment.yml
 
 # Set the version of Python and other tools you might need
-build:
-  os: ubuntu-22.04
-  tools:
-    python: "miniconda3-4.7"
-    rust: "1.64"
+# build:
+#   os: ubuntu-22.04
+#   tools:
+#     python: "miniconda3-4.7"
+#     rust: "1.64"
   #jobs:
     # pre_build:
     #   - cd actag_detection_rust
