@@ -8,7 +8,7 @@ module-name = "actag.actag_rust"
 
 [project]
 name = "actag"
-version = "1.0.0"
+version = "0.1.0"
 description = "AcTag: Opti-Acoustic Fiducial Markers for Underwater Localization and Mapping"
 license = "BSD-2-Clause"
 requires-python = ">=3.9"
