@@ -46,7 +46,7 @@ steps:
   - conda activate env3.9
 
   # # Run test cases - Python 3.9
-  # - pip install -r requirements_drone.txt
+  - pip install -r requirements_drone.txt
   # - maturin develop --release
   # - python tests/test_cases.py
 
