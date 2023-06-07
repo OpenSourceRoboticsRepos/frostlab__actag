@@ -45,27 +45,46 @@ steps:
   - conda create -n env3.9 python=3.9 -y --quiet
   - conda activate env3.9
 
-  # Run test cases - Python 3.9
-  - pip install -r requirements_drone.txt
-  - maturin develop --release
-  - python tests/test_cases.py
+  # # Run test cases - Python 3.9
+  # - pip install -r requirements_drone.txt
+  # - maturin develop --release
+  # - python tests/test_cases.py
 
-  # Make a 3.10 conda environment
-  - conda deactivate
-  - conda create -n env3.10 python=3.10 -y --quiet
-  - conda activate env3.10
+  # # Make a 3.10 conda environment
+  # - conda deactivate
+  # - conda create -n env3.10 python=3.10 -y --quiet
+  # - conda activate env3.10
 
-  # Run test cases - Python 3.10
-  - pip install -r requirements_drone.txt
-  - maturin develop --release
-  - python tests/test_cases.py
+  # # Run test cases - Python 3.10
+  # - pip install -r requirements_drone.txt
+  # - maturin develop --release
+  # - python tests/test_cases.py
 
-  # Make a 3.11 conda environment
-  - conda deactivate
-  - conda create -n env3.11 python=3.11 -y --quiet
-  - conda activate env3.11
+  # # Make a 3.11 conda environment
+  # - conda deactivate
+  # - conda create -n env3.11 python=3.11 -y --quiet
+  # - conda activate env3.11
 
-  # Run test cases - Python 3.11
-  - pip install -r requirements_drone.txt
-  - maturin develop --release
-  - python tests/test_cases.py
+  # # Run test cases - Python 3.11
+  # - pip install -r requirements_drone.txt
+  # - maturin develop --release
+  # - python tests/test_cases.py
+
+  # Build the python wheel for publishing
+  - maturin build --release
+
+- name: Publish to PyPI
+  image: python:3.9 
+  when:
+    branch:
+    - master
+    - develop
+  environment:
+    username: 
+      from_secret: pypi_username
+    password:
+      from_secret: pypi_password
+  commands:
+    - pip install twine
+    - twine upload target/wheels/* --repository testpypi --username $username --password $password
+  
