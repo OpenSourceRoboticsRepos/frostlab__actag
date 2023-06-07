@@ -109,10 +109,6 @@ class TestAcTagAlgorithm(unittest.TestCase):
     def helper_family_name_assert_raise(self, family_name, error):
         with self.assertRaises(error) as cm_python:
             tag_params = AcTagParams(family_name, 0.5)
-        with self.assertRaises(error) as cm_rust:
-            rust_tags = actag_rust.parse_apriltag_family(family_name)
-
-        self.assertMultiLineEqual(str(cm_python.exception), str(cm_rust.exception))
 
     # This helper functions assures that the decoded tags match
     def helper_assert_decoded_tags_equal(self, python_results, rust_results):
@@ -372,21 +368,35 @@ class TestAcTagAlgorithm(unittest.TestCase):
         # Make sure they match
         self.helper_assert_quads_equal(python_results, rust_results)
         
-    # This test function ensures the AcTag family parsing matches,
-    # including the error messages
+    # This test function ensures the AcTag family parsing works
     def test_get_tags_in_family(self):
         # ================ TEST 1 ================
-        # Ensure same output for parsing the AcTag24h10 family
+        # Ensure correct output for parsing the AcTag24h10 family
         family_name = "AcTag24h10"
-
         tag_params = AcTagParams(family_name, 0.5)
         python_tags = tag_params.tags_in_family
-        rust_tags = actag_rust.parse_apriltag_family(family_name)
 
-        self.assertEqual(python_tags, rust_tags)   
+        # Read in the expected results
+        expected_results = []
+        with open(path_to_actag_detection + "tests/test_data/get_tags_in_family.txt", "r") as f:
+            line = f.readline()
+            while line != "":
+                
+                # Read in the tag values for this line
+                tag_vals = []
+                while line != "\n":
+                    tag_vals.append(int(line[:line.find(" ")]))
+                    line = line[line.find(" ") + 1:]
+                expected_results.append(tag_vals)
+
+                # Get the next line
+                line = f.readline()
+
+        # Make sure they match
+        self.assertEqual(python_tags, expected_results)   
 
         # ================ TEST 2 ================     
-        # Ensure same output for when family_name is invalid
+        # Ensure that the proper error is thrown.
         self.helper_family_name_assert_raise("AcTagNotReal", ValueError)
         self.helper_family_name_assert_raise("AcTag25h10", ValueError)
         self.helper_family_name_assert_raise("AcTag24h100", FileNotFoundError)
@@ -527,7 +537,7 @@ class TestAcTagAlgorithm(unittest.TestCase):
                                            None, 0.1, 2.5, 0.85, 0.8, 0.9, True, 123456)
 
             # Get the Python & Rust results
-            rust_results = actag_rust.decode_tags(realImgFilt, realQuads, min_range, max_range, horizontal_aperature, tag_family_name, bits_to_correct)
+            rust_results = actag_rust.decode_tags(realImgFilt, realQuads, min_range, max_range, horizontal_aperature, tag_family_name, tag_params.tags_in_family, bits_to_correct)
             python_results = decode_tags(np.array(realImgFilt), np.array(realQuads), sonar_params, tag_params, bits_to_correct)
 
             # Make sure the results match
@@ -537,7 +547,7 @@ class TestAcTagAlgorithm(unittest.TestCase):
     # all the way at the top level.
     def test_run_detection(self):
         # Load the test image
-        img_path = "../example_scripts/exampleSonarImage.png"
+        img_path = path_to_actag_detection + "example_scripts/exampleSonarImage.png"
         my_sonar_image = cv2.imread(img_path, cv2.IMREAD_GRAYSCALE)
 
         # Initialize the AcTag Detector for Python & Rust
@@ -556,7 +566,7 @@ class TestAcTagAlgorithm(unittest.TestCase):
         self.helper_assert_final_results_equal(python_results, rust_results)
 
         # Load the video file
-        cap = cv2.VideoCapture('../example_scripts/exampleSonarVideo.mp4')
+        cap = cv2.VideoCapture(path_to_actag_detection + "example_scripts/exampleSonarVideo.mp4")
 
         # Check if camera opened successfully
         if (cap.isOpened() == False): 

@@ -28,12 +28,12 @@ class AcTagParams:
             self.tag_family = tag_family[:tag_family.find(".java")]
         else:
             self.tag_family = tag_family
-            path_to_actag_repo = __file__[:__file__.find("python")]
+            path_to_actag_repo = __file__[:__file__.find("actag")]
             if '/' in path_to_actag_repo:
                 path_char = '/'
             else:
                 path_char = '\\'
-            path_to_actag_families = path_to_actag_repo + str("actag_families" + path_char + "generated_families" + path_char)
+            path_to_actag_families = path_to_actag_repo + "actag" + path_char + "generated_families" + path_char
             self.path_to_tag_family = path_to_actag_families + self.tag_family + ".java"
 
         # Store inputs

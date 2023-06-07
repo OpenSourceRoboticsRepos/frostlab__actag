@@ -1,6 +1,6 @@
 import numpy as np
 import matplotlib.pyplot as plt
-import sys
+import os
 
 from .sonar_parameters import SonarParams
 from .tag_parameters import AcTagParams
@@ -128,7 +128,6 @@ class AcTag:
                              f'with tag family {self.actag_parameters.tag_family}')
         self.use_optimized_rust_code = use_optimized_rust_code
 
-
     def run_detection_python(self, sonar_img: np.ndarray) -> list[list[int, np.ndarray, np.ndarray]]:
         '''
         Runs the full detection algorithm on the given sonar image with Python functions. 
@@ -218,6 +217,7 @@ class AcTag:
                                     self.sonar_parameters.max_range,
                                     self.sonar_parameters.horizontal_aperture, 
                                     self.actag_parameters.tag_family,
+                                    self.actag_parameters.tags_in_family,
                                     self.decoding_num_bit_corrections)
         
         # Format the result like Python's version

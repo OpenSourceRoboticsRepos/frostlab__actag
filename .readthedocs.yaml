@@ -16,7 +16,8 @@ build:
   jobs:
     post_install:
       # Install actag
-      - maturin develop --release
+      - maturin build --release
+      - pip install target/wheels/*.whl
 
 # Install dependencies with Python
 python:

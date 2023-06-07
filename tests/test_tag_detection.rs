@@ -1408,5 +1408,5 @@ fn test_decode_tags_panic() {
 	let bit_corrections_allowed = 5;
 
 	// Run the tag_detection function
-	decode_tags(filtered_img, quads, 0.1, 5.0, 1.0472, tag_family, bit_corrections_allowed);
+	decode_tags(filtered_img, quads, 0.1, 5.0, 1.0472, tag_family, Vec::new(), bit_corrections_allowed);
 }

@@ -20,7 +20,3 @@
     :members:
     :undoc-members:
 ```
-
-```{eval-rst}
-.. autofunction:: actag.actag_rust.parse_apriltag_family
-```

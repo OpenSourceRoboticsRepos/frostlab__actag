@@ -1,10 +1,8 @@
-use std::{ops::Mul, fs::File, io::Read};
+use std::{ops::Mul};
 use nalgebra::{linalg::SVD, matrix, Matrix3xX};
-use substring::Substring;
 use rug::float::Round;
 use rug::Float;
 use pyo3::prelude::*;
-use pyo3::exceptions::{PyException, PyValueError, PyFileNotFoundError};
 
 /// '''
 /// Takes a char value and returns the a vector with the corresponding
@@ -15,182 +13,33 @@ use pyo3::exceptions::{PyException, PyValueError, PyFileNotFoundError};
 /// Returns: Vec<i32> - a vector containing the four binary values that
 ///                     correspond to the char (in big-endian order)
 /// '''
-fn to_binary(c: char) -> Vec<i32> {
-    match c {
-        '0' => vec![0, 0, 0, 0],
-        '1' => vec![0, 0, 0, 1],
-        '2' => vec![0, 0, 1, 0],
-        '3' => vec![0, 0, 1, 1],
-        '4' => vec![0, 1, 0, 0],
-        '5' => vec![0, 1, 0, 1],
-        '6' => vec![0, 1, 1, 0],
-        '7' => vec![0, 1, 1, 1],
-        '8' => vec![1, 0, 0, 0],
-        '9' => vec![1, 0, 0, 1],
-        'a' => vec![1, 0, 1, 0],
-        'b' => vec![1, 0, 1, 1],
-        'c' => vec![1, 1, 0, 0],
-        'd' => vec![1, 1, 0, 1],
-        'e' => vec![1, 1, 1, 0],
-        'f' => vec![1, 1, 1, 1],
-        'A' => vec![1, 0, 1, 0],
-        'B' => vec![1, 0, 1, 1],
-        'C' => vec![1, 1, 0, 0],
-        'D' => vec![1, 1, 0, 1],
-        'E' => vec![1, 1, 1, 0],
-        'F' => vec![1, 1, 1, 1],
-         _  => vec![],
-    }
-}
-
-/// This is the Rust equivalent of the :func:`AcTagParams.get_tags_in_family <actag.tag_parameters.AcTagParams.get_tags_in_family>` function. This function 
-/// takes the name of an AcTag family, opens the family's file in the ``actag_families/generated_families``
-/// folder, and parses the data bit layouts for each tag in the family into a vector. This method DOES NOT
-/// support the use of file paths to specify the family file, only the name of the family.
-/// 
-/// :param tag_family: The name of the AcTag family to use. The corresponding AcTag family file should be located in the ``actag_families/generated_families`` folder.
-/// :type tag_family: str
-/// :return: On success, a vector containing the data bit layouts for each tag in the family, including rotations and reversals.
-/// :rtype: PyResult<Vec<Vec<i32>>>
-/// 
-#[pyfunction]
-pub fn parse_apriltag_family(tag_family: String) -> PyResult<Vec<Vec<i32>>> {
-    // ===== Make sure the tag_family is valid for sonar_fiducial_marker detection =====
-
-    // Make sure there are only ascii character in our string
-    if !tag_family.as_bytes().is_ascii() {
-        return Err(PyException::new_err("AprilTag family string is not ASCII. Please use ASCII characters only.".to_string()));
-    }
-
-    // Make sure the string starts with AcTag
-    let mut tag_family_chars: Vec<char> = tag_family.chars().collect();
-    let family_name = tag_family_chars.iter().take(5).collect::<String>();
-    if family_name != "AcTag" {
-        return Err(PyValueError::new_err("AcTag family must be in the format 'AcTag<#data_bits>h<#hamming_dist>', eg. AcTag24h8".to_string()));
-    }
-
-    // Parse the number of data bits in each tag
-    while !tag_family_chars[0].is_digit(10) {
-        tag_family_chars.remove(0);
-        if tag_family_chars.len() == 0 {
-            return Err(PyValueError::new_err("AcTag family must be in the format 'AcTag<#data_bits>h<#hamming_dist>', eg. AcTag24h8".to_string()));
-        }
-    }
-    let mut h_index = 0;
-    for (i, char) in tag_family_chars.iter().enumerate() {
-        if *char == 'h' {
-            h_index = i;
-            break;
-        }
-    }
-    let tag_data_bits = match tag_family_chars.iter().take(h_index).collect::<String>().parse::<u64>() {
-        Ok(num) => num,
-        Err(_) => return Err(PyValueError::new_err("AcTag family must be in the format 'AcTag<#data_bits>h<#hamming_dist>', eg. AcTag24h8".to_string()))
-    };
-
-    // Parse the hamming distance (to make sure it is valid)
-    match tag_family_chars.iter().skip(h_index + 1).collect::<String>().parse::<u64>() {
-        Ok(num) => num,
-        Err(_) => return Err(PyValueError::new_err("AcTag family must be in the format 'AcTag<#data_bits>h<#hamming_dist>', eg. AcTag24h8".to_string()))
-    };
-
-    // Check that the number of data bits is divisible by 4
-    if tag_data_bits % 4 != 0 { return Err(PyValueError::new_err("This AcTag family doesn't meet specification for use with the actag repository. Please refer to the README in the actag_families folder and make sure that you generate a family with the AcTag family generator.".to_string())) }
-
-    // ===== AcTag family is valid, so start parsing the data =====
-    // Get the path char
-    let cargo_dir = env!("CARGO_MANIFEST_DIR");
-    let path_char = match cargo_dir.contains("/") {
-        true => "/",
-        false => "\\"
-    };
-
-    // Get the path to the actag repository
-    let actag_location = format!("{}{}", cargo_dir, path_char);
-
-    // Get the path to the AcTag family file
-    let path_str = format!("{}{}{}{}{}{}{}", actag_location, "actag_families", path_char, "generated_families", path_char, 
-                                   tag_family.chars().collect::<String>(), ".java");
-    let path_str_clone = path_str.clone();
-    let mut java_file = match File::open(path_str) {
-        Ok(file) => file,
-        Err(_) => return Err(PyFileNotFoundError::new_err(format!("{}{}{}", "No such file or directory: '", path_str_clone, "'. Please refer to the README in the actag_families folder for information on how to generate this AcTag family.".to_string())))
-    };
-    let mut java_file_str = String::new();
-    match java_file.read_to_string(&mut java_file_str) {
-        Ok(_) => (),
-        Err(_) => return Err(PyException::new_err("Could not read the AprilTag family file.".to_string()))
-    };
-
-    // Close the java file
-    drop(java_file);
-
-    // Parse the number of tags within the family
-    let mut new_long_str = java_file_str.substring(java_file_str.find("= new long[").unwrap() + 11, 
-                                          java_file_str.chars().count());
-    new_long_str = new_long_str.substring(0, new_long_str.find("];").unwrap());
-    let num_tags_in_family = new_long_str.parse::<u64>().unwrap();
-
-    // For each tag, parse the data bits and put it into a list
-    let mut all_tags_lut = Vec::new();
-    let mut curr_file_str = java_file_str;
-    for _i in 0..num_tags_in_family {
-        let mut curr_tag_data_bits: Vec<i32> = Vec::new();
-
-        // Find the index of 0x in the file
-        let data_bit_start_index = curr_file_str.find("0x").unwrap();
-
-        // Find the index of UL in the file
-        let data_bit_end_index = curr_file_str.find("L").unwrap();
-
-        // Extract the data bits from the file as a string
-        let data_bits_str = curr_file_str.substring(data_bit_start_index + 2, data_bit_end_index);
-        let data_bits_chars: Vec<char> = data_bits_str.chars().collect();
-        for j in 0..data_bits_chars.len() {
-            // Take the char, turn it into binary, and put it into the curr_tag_data_bits array
-            curr_tag_data_bits.append(&mut to_binary(data_bits_chars[j]));
-        }
-        
-        // Add all of the data bits for this tag to the all_tags_lut array
-        all_tags_lut.push(curr_tag_data_bits);
-
-        // Substr the curr_file_str for the next tag
-        curr_file_str = curr_file_str.substring(data_bit_end_index + 2, curr_file_str.chars().count()).to_string();
-    }
-
-    // Get the number of data bits per side
-    let data_bits_str_per_side = tag_data_bits / 4;
-
-    // Create rotations for each tag and add it to the addTags array
-    // Do this three times, for 90, 180, and 270 degrees
-    for i in 1..4 {
-        // For each tag in the all_tags_lut array
-        for j in 0..num_tags_in_family {
-            let mut rotating_tag: Vec<i32> = all_tags_lut[j as usize].clone();
-            // Rotate entries in the tag data_bits_strPerSide*i times
-            for _k in 0..(data_bits_str_per_side*i) {
-                let temp = rotating_tag.remove(0);
-                rotating_tag.push(temp);
-            }
-            all_tags_lut.push(rotating_tag);
-        }
-    }
-
-    // Create another copy of each tag, but this one goes counter-clockwise instead of clockwise
-    for i in 0..all_tags_lut.len() {
-        let mut cc_tag = all_tags_lut[i].clone();
-        for j in 1..(cc_tag.len() / 2) {
-            let len = cc_tag.len();
-            let temp = cc_tag[j];
-            cc_tag[j] = cc_tag[len - j];
-            cc_tag[len - j] = temp;
-        }
-        all_tags_lut.push(cc_tag);
-    }
-
-    // Return the all_tags_lut array
-    Ok(all_tags_lut)
-}
+// fn to_binary(c: char) -> Vec<i32> {
+//     match c {
+//         '0' => vec![0, 0, 0, 0],
+//         '1' => vec![0, 0, 0, 1],
+//         '2' => vec![0, 0, 1, 0],
+//         '3' => vec![0, 0, 1, 1],
+//         '4' => vec![0, 1, 0, 0],
+//         '5' => vec![0, 1, 0, 1],
+//         '6' => vec![0, 1, 1, 0],
+//         '7' => vec![0, 1, 1, 1],
+//         '8' => vec![1, 0, 0, 0],
+//         '9' => vec![1, 0, 0, 1],
+//         'a' => vec![1, 0, 1, 0],
+//         'b' => vec![1, 0, 1, 1],
+//         'c' => vec![1, 1, 0, 0],
+//         'd' => vec![1, 1, 0, 1],
+//         'e' => vec![1, 1, 1, 0],
+//         'f' => vec![1, 1, 1, 1],
+//         'A' => vec![1, 0, 1, 0],
+//         'B' => vec![1, 0, 1, 1],
+//         'C' => vec![1, 1, 0, 0],
+//         'D' => vec![1, 1, 0, 1],
+//         'E' => vec![1, 1, 1, 0],
+//         'F' => vec![1, 1, 1, 1],
+//          _  => vec![],
+//     }
+// }
 
 /// Rust equivalent of :func:`actag.tag_decoding.get_data_bit_locations`.
 /// 
@@ -552,6 +401,8 @@ pub fn convert_tag_detections_to_range_azi_locations(detected_tags: Vec<Vec<u64>
 /// :type horizontal_aperture: f64
 /// :param tag_family: The name of the AcTag family.
 /// :type tag_family: String
+/// :param tags_in_family: A list containing the data bit layouts for each tag in the family, including rotations and reversals.
+/// :type tags_in_family: Vec<Vec<i32>>
 /// :param bit_corrections_allowed: The number of bit corrections to perform when decoding the tag.
 /// :type bit_corrections_allowed: u64
 ///
@@ -560,11 +411,8 @@ pub fn convert_tag_detections_to_range_azi_locations(detected_tags: Vec<Vec<u64>
 /// 
 #[pyfunction]
 pub fn decode_tags(filtered_img: Vec<Vec<i32>>, quads: Vec<Vec<(i64, i64)>>, min_range: f64, 
-                   max_range: f64, horizontal_aperture: f64, tag_family: String, 
+                   max_range: f64, horizontal_aperture: f64, tag_family: String, tags_in_family: Vec<Vec<i32>>, 
                    bit_corrections_allowed: u64) -> Vec<Vec<f64>> {   
-
-    // Get LUT for the tags in the family
-    let tags_in_family = parse_apriltag_family(tag_family.clone()).expect("Error parsing AprilTag family.");
 
     // Get the number of data bits and hamming distance
     let tag_fam_parts: Vec<&str>;
