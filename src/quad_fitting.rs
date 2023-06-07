@@ -7,7 +7,7 @@ use pyo3::exceptions::{PyValueError};
 use rug::float::Round;
 use rug::Float;
 
-/// Rust equivalent of :func:`quad_fitting.get_intersection_of_lines`.
+/// Rust equivalent of :func:`actag.quad_fitting.get_intersection_of_lines`.
 /// 
 /// :param line_1: Slope and intercept of the first line.
 /// :type line_1: (f64, f64)
@@ -234,7 +234,7 @@ pub fn least_squares_line_fit(line_points: ndarray::Array2<f64>) -> Vec<f64> {
     results
 }
 
-/// Rust equivalent of :func:`quad_fitting.least_squares_line_fit`.
+/// Rust equivalent of :func:`actag.quad_fitting.least_squares_line_fit`.
 /// 
 /// :param line_points: The points used to fit a line.
 /// :type line_points: Vec<(f64, f64)>
@@ -311,7 +311,7 @@ pub fn get_random_point_and_fit_line(shape_points: &mut Vec<(f64, f64)>, points_
 }
 
 
-/// Rust equivalent of :func:`quad_fitting.get_random_point_and_fit_line`. Randomly sample ``points_for_line``
+/// Rust equivalent of :func:`actag.quad_fitting.get_random_point_and_fit_line`. Randomly sample ``points_for_line``
 /// points from ``shape_points`` and then fit a line to these points using least squares. If ``use_same_random_vals``
 /// is true, roll to the ``supplied_roll_value`` instead of randomly.
 /// 
@@ -348,7 +348,7 @@ fn compute_vector(p1: (i64, i64), p2: (i64, i64)) -> (f64, f64) {
     ((v.0 as f64) / den, (v.1 as f64) / den)
 }
 
-/// Rust equivalent of :func:`quad_fitting.fit_quadrilaterals_to_contours`.
+/// Rust equivalent of :func:`actag.quad_fitting.fit_quadrilaterals_to_contours`.
 /// 
 /// :param contour_list: A list of contours, with each contour having the form ``[layer_num, row1, col1, row2, col2, ...]``.
 /// :type contour_list: Vec<Vec<i64>>

@@ -1,6 +1,7 @@
 # AcTag: Opti-Acoustic Fiducial Markers for Underwater Localization and Mapping
 
 [![Build Status](https://robots.et.byu.edu:4000/api/badges/frostlab/actag/status.svg)](https://robots.et.byu.edu:4000/frostlab/actag)
+[![Documentation Status](https://readthedocs.org/projects/actag/badge/?version=latest)](https://actag.readthedocs.io/en/latest/?badge=latest)
 
 <img src="./actag_families/image_files/example_images/AcTagExampleUsage.png" alt="Hovering Autonomous Underwater Vehicle (AUV) in water with an AcTag. Examples of acoustic and optical output of tag detection are also shown.">
 

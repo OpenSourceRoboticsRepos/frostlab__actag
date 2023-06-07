@@ -2,16 +2,16 @@
 
 ## Python Functions
 ```{eval-rst}
-..  automodule:: contour_identification
+..  automodule:: actag.contour_identification
     :members:
 ```
 
 ## Rust Functions
 
 ```{eval-rst}
-.. autofunction:: actag_optimized_functions.get_contours
+.. autofunction:: actag.actag_rust.get_contours
 ```
 
 ```{eval-rst}
-.. autofunction:: actag_optimized_functions.plot_contours
+.. autofunction:: actag.actag_rust.plot_contours
 ```

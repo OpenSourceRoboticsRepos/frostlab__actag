@@ -15,7 +15,7 @@ This is the coding standard used for writing Docstrings for Sphinx, using the [S
 5. When referencing other functions in the code, use the [:func:](https://stackoverflow.com/questions/71798784/sphinx-autodoc-how-to-cross-link-to-a-function-documented-on-another-page>) directive:
 
 ```
-:func:`bilateral_filter`
+:func:`actag.actag_rust.bilateral_filter`
 ```
 
 6. When referencing other parameters, surround them with double backticks to create the following effect: ```parameter```. Do the same for any calculations, code blocks, file paths, or other code-related text.

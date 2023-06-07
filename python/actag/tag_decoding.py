@@ -5,11 +5,11 @@ from matplotlib.lines import Line2D
 import sys
 import copy
 
-path_to_actag_detection_src = __file__[:__file__.find("/actag") + 1] + "actag/actag_detection/"
-sys.path.append(path_to_actag_detection_src)
+#path_to_actag_detection_src = __file__[:__file__.find("/actag") + 1] + "actag/actag_detection/src/"
+#sys.path.append(path_to_actag_detection_src)
 
-from src.sonar_parameters import SonarParams
-from src.tag_parameters import AcTagParams
+from .sonar_parameters import SonarParams
+from .tag_parameters import AcTagParams
 
 def decode_tags(img: np.ndarray, 
                 quads: list[np.ndarray], 

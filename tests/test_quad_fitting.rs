@@ -1,4 +1,4 @@
-use actag_optimized_functions::quad_fitting::*;
+use actag_rust::quad_fitting::*;
 use float_cmp::approx_eq;
 
 // Test the get_intersection_of_lines function.

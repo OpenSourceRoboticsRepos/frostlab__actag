@@ -3,7 +3,7 @@ use ndarray::prelude::*;
 use ndarray::OwnedRepr;
 use itertools_num::linspace;
 
-/// Rust equivalent of :func:`contour_identification.get_contours`.
+/// Rust equivalent of :func:`actag.contour_identification.get_contours`.
 ///
 /// :param img: the image of which the contours will be found.
 /// :type img: Vec<Vec<i32>>

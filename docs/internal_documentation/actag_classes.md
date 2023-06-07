@@ -9,18 +9,18 @@
 
 ## SonarParams
 ```{eval-rst}
-..  autoclass:: sonar_parameters.SonarParams
+..  autoclass:: actag.sonar_parameters.SonarParams
     :members:
     :undoc-members:
 ```
 
 ## AcTagParams
 ```{eval-rst}
-..  autoclass:: tag_parameters.AcTagParams
+..  autoclass:: actag.tag_parameters.AcTagParams
     :members:
     :undoc-members:
 ```
 
 ```{eval-rst}
-.. autofunction:: actag_optimized_functions.parse_apriltag_family
+.. autofunction:: actag.actag_rust.parse_apriltag_family
 ```

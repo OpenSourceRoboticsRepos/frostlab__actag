@@ -30,7 +30,6 @@ steps:
   - . "$HOME/.cargo/env"
 
   # Run Rust tests
-  - cd actag_detection_rust
   - cargo test --no-default-features --quiet
 
   # Install conda
@@ -46,18 +45,10 @@ steps:
   - conda create -n env3.9 python=3.9 -y --quiet
   - conda activate env3.9
 
-  # Install Maturin and build Python package from Rust
-  - pip install -r requirements.txt
-  - maturin develop --release
-
-  # Install other dependencies
-  - cd ../actag_detection/
-  - pip install -r requirements.txt
-  - pip install opencv-python-headless
-
   # Run test cases - Python 3.9
-  - cd ./tests/
-  - python test_cases.py
+  - pip install -r requirements_drone.txt
+  - maturin develop --release
+  - python tests/test_cases.py
 
   # Make a 3.10 conda environment
   - conda deactivate
@@ -65,14 +56,9 @@ steps:
   - conda activate env3.10
 
   # Run test cases - Python 3.10
-  - cd ../../actag_detection_rust/
-  - pip install -r requirements.txt
+  - pip install -r requirements_drone.txt
   - maturin develop --release
-  - cd ../actag_detection/
-  - pip install -r requirements.txt
-  - pip install opencv-python-headless
-  - cd ./tests/
-  - python test_cases.py
+  - python tests/test_cases.py
 
   # Make a 3.11 conda environment
   - conda deactivate
@@ -80,11 +66,6 @@ steps:
   - conda activate env3.11
 
   # Run test cases - Python 3.11
-  - cd ../../actag_detection_rust/
-  - pip install -r requirements.txt
+  - pip install -r requirements_drone.txt
   - maturin develop --release
-  - cd ../actag_detection/
-  - pip install -r requirements.txt
-  - pip install opencv-python-headless
-  - cd ./tests/
-  - python test_cases.py
+  - python tests/test_cases.py

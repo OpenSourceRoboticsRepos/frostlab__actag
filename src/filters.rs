@@ -42,7 +42,7 @@ fn unpad_edge_vector(filtered_vec: &Vec<Vec<i32>>, radius: usize) -> Vec<Vec<i32
     result
 }
 
-/// Rust equivalent of :func:`median_filter.median_filter`.
+/// Rust equivalent of :func:`actag.median_filter.median_filter`.
 ///
 /// :param data: 2D image.
 /// :type img: Vec<Vec<i32>>
@@ -86,7 +86,7 @@ pub fn median_filter(data: Vec<Vec<i32>>, radius: usize) -> Vec<Vec<i32>> {
     unpad_edge_vector(&filtered_vec, radius)
 }
 
-/// Rust equivalent of :func:`median_filter.median_filter_multiprocessed`.
+/// Rust equivalent of :func:`actag.median_filter.median_filter_multiprocessed`.
 ///
 /// :param data: 2D image.
 /// :type img: Vec<Vec<i32>>
@@ -160,7 +160,7 @@ pub fn median_filter_multithread(data: Vec<Vec<i32>>, radius: usize, cpu_option:
     unpad_edge_vector(&filtered_vec, radius)
 }
 
-/// Rust equivalent of :func:`adaptive_threshold.adaptive_threshold`.
+/// Rust equivalent of :func:`actag.adaptive_threshold.adaptive_threshold`.
 /// 
 /// :param data: 2D image.
 /// :type data: Vec<Vec<i32>>
@@ -201,7 +201,7 @@ pub fn adaptive_threshold(data: Vec<Vec<i32>>, radius: usize, offset: f32) -> Ve
     crate::arr2_to_vec2_i32(binarized)
 }
 
-/// Rust equivalent of :func:`adaptive_threshold.adaptive_threshold_multiprocessed`.
+/// Rust equivalent of :func:`actag.adaptive_threshold.adaptive_threshold_multiprocessed`.
 /// 
 /// :param data: 2D image.
 /// :type data: Vec<Vec<i32>>

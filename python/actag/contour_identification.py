@@ -1,11 +1,11 @@
 import numpy as np
 import sys
 
-path_to_actag_detection_src = __file__[:__file__.find("/actag") + 1] + "actag/actag_detection/"
-sys.path.append(path_to_actag_detection_src)
+#path_to_actag_detection_src = __file__[:__file__.find("/actag") + 1] + "actag/actag_detection/src/"
+#sys.path.append(path_to_actag_detection_src)
 
-import src.sonar_parameters as sprm
-import src.tag_parameters as tprm
+from . import sonar_parameters as sprm
+from . import tag_parameters as tprm
 
 def get_contours(img: np.ndarray, 
                  sonar_params: sprm.SonarParams,

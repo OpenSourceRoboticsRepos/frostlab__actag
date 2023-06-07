@@ -43,7 +43,7 @@ fn to_binary(c: char) -> Vec<i32> {
     }
 }
 
-/// This is the Rust equivalent of the :func:`tag_parameters.AcTagParams.get_tags_in_family` function. This function 
+/// This is the Rust equivalent of the :func:`AcTagParams.get_tags_in_family <actag.tag_parameters.AcTagParams.get_tags_in_family>` function. This function 
 /// takes the name of an AcTag family, opens the family's file in the ``actag_families/generated_families``
 /// folder, and parses the data bit layouts for each tag in the family into a vector. This method DOES NOT
 /// support the use of file paths to specify the family file, only the name of the family.
@@ -98,24 +98,17 @@ pub fn parse_apriltag_family(tag_family: String) -> PyResult<Vec<Vec<i32>>> {
     if tag_data_bits % 4 != 0 { return Err(PyValueError::new_err("This AcTag family doesn't meet specification for use with the actag repository. Please refer to the README in the actag_families folder and make sure that you generate a family with the AcTag family generator.".to_string())) }
 
     // ===== AcTag family is valid, so start parsing the data =====
-
-    // Get the path to the AcTag crate
-    // TODO: Fix the way the file is found and opened, right now depending on where you run the file from, this does or doesn't work
-    let crate_location = env!("CARGO_MANIFEST_DIR");
-    let path_char = match crate_location.contains("/") {
+    // Get the path char
+    let cargo_dir = env!("CARGO_MANIFEST_DIR");
+    let path_char = match cargo_dir.contains("/") {
         true => "/",
         false => "\\"
     };
 
-    // Find location of "actag_detection_rust" in the path
-    let actag_detection_rust_index = match crate_location.find("actag_detection_rust") {
-        Some(index) => index,
-        None => return Err(PyException::new_err("Could not find the actag_detection_rust crate.".to_string()))
-    };
+    // Get the path to the actag repository
+    let actag_location = format!("{}{}", cargo_dir, path_char);
 
-    // Get a substring of the path that goes to the actag repository
-    let actag_location = crate_location.substring(0, actag_detection_rust_index);
-
+    // Get the path to the AcTag family file
     let path_str = format!("{}{}{}{}{}{}{}", actag_location, "actag_families", path_char, "generated_families", path_char, 
                                    tag_family.chars().collect::<String>(), ".java");
     let path_str_clone = path_str.clone();
@@ -199,7 +192,7 @@ pub fn parse_apriltag_family(tag_family: String) -> PyResult<Vec<Vec<i32>>> {
     Ok(all_tags_lut)
 }
 
-/// Rust equivalent of :func:`tag_decoding.get_data_bit_locations`.
+/// Rust equivalent of :func:`actag.tag_decoding.get_data_bit_locations`.
 /// 
 /// :param quad: The quadrilateral to use as the central white square of the AcTag.
 /// :type quad: Vec<(i64, i64)>
@@ -275,7 +268,7 @@ pub fn get_data_bit_locations(quad: Vec<(i64, i64)>, data_bits: u64) -> Vec<(u64
     data_bit_sonar_img_vals_rounded
 }
 
-/// Rust equivalent of :func:`tag_decoding.check_quad_for_tag`.
+/// Rust equivalent of :func:`actag.tag_decoding.check_quad_for_tag`.
 ///
 /// :param img: The sonar image to search for tags in.
 /// :type img: &Vec<Vec<i32>>
@@ -422,7 +415,7 @@ pub fn check_quad_for_tag(img: &Vec<Vec<i32>>, mut corner_points: Vec<(i64, i64)
     decoded_tags
 }
 
-/// Rust equivalent of :func:`tag_decoding.check_quad_for_tag`. Note that this function does 
+/// Rust equivalent of :func:`actag.tag_decoding.check_quad_for_tag`. Note that this function does 
 /// not return the range and azimuth values of the tag corners, as the Python version does.
 ///
 /// :param img: The sonar image to search for tags in.
@@ -545,7 +538,7 @@ pub fn convert_tag_detections_to_range_azi_locations(detected_tags: Vec<Vec<u64>
     list_tags_converted
 }
 
-/// Rust equivalent of :func:`tag_decoding.decode_tags`.
+/// Rust equivalent of :func:`actag.tag_decoding.decode_tags`.
 ///
 /// :param filtered_img: The filtered sonar image.
 /// :type filtered_img: Vec<Vec<i32>>

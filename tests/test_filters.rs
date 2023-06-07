@@ -1,4 +1,4 @@
-use actag_optimized_functions::filters::*;
+use actag_rust::filters::*;
 
 #[test]
 // This function will test the adaptive_threshold() function and

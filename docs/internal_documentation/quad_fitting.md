@@ -2,7 +2,7 @@
 
 ## Python Functions
 ```{eval-rst}
-..  automodule:: quad_fitting
+..  automodule:: actag.quad_fitting
     :members:
     :undoc-members:
 ```
@@ -10,17 +10,17 @@
 ## Rust Functions
 
 ```{eval-rst}
-.. autofunction:: actag_optimized_functions.get_intersection_of_lines
+.. autofunction:: actag.actag_rust.get_intersection_of_lines
 ```
 
 ```{eval-rst}
-.. autofunction:: actag_optimized_functions.least_squares_line_fit_python_wrap
+.. autofunction:: actag.actag_rust.least_squares_line_fit_python_wrap
 ```
 
 ```{eval-rst}
-.. autofunction:: actag_optimized_functions.get_random_point_and_fit_line_python_wrap
+.. autofunction:: actag.actag_rust.get_random_point_and_fit_line_python_wrap
 ```
 
 ```{eval-rst}
-.. autofunction:: actag_optimized_functions.fit_quadrilaterals_to_contours
+.. autofunction:: actag.actag_rust.fit_quadrilaterals_to_contours
 ```

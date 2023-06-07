@@ -16,11 +16,7 @@ build:
   jobs:
     post_install:
       # Install actag
-      - python setup.py install
-
-      # Install actag_optimized_functions
-      - maturin build --release --manifest-path actag_detection_rust/Cargo.toml
-      - pip install actag_detection_rust/target/wheels/*.whl
+      - maturin develop --release
 
 # Install dependencies with Python
 python:

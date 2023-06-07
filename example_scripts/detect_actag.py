@@ -83,7 +83,10 @@ def main():
             my_sonar_image = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
 
             # Detect tags in the image
+            my_sonar_image = cv2.imread("exampleSonarImage.png", cv2.IMREAD_GRAYSCALE)
             detected_tags = detector.run_detection(my_sonar_image)
+
+            print(detected_tags)
 
             # Parse and print results
             parse_and_print_results(detected_tags)

@@ -3,7 +3,7 @@
 ## Python Functions
 
 ```{eval-rst}
-..  automodule:: median_filter
+..  automodule:: actag.median_filter
     :members:
     :undoc-members:
 ```
@@ -11,17 +11,17 @@
 ## Rust Functions
 
 ```{eval-rst}
-.. autofunction:: actag_optimized_functions.median_filter
+.. autofunction:: actag.actag_rust.median_filter
 ```
 
 ```{eval-rst}
-.. autofunction:: actag_optimized_functions.median_filter_multithread
+.. autofunction:: actag.actag_rust.median_filter_multithread
 ```
 
 ```{eval-rst}
-.. autofunction:: actag_optimized_functions.bilateral_filter
+.. autofunction:: actag.actag_rust.bilateral_filter
 ```
 
 ```{eval-rst}
-.. autofunction:: actag_optimized_functions.bilateral_filter_multithread
+.. autofunction:: actag.actag_rust.bilateral_filter_multithread
 ```

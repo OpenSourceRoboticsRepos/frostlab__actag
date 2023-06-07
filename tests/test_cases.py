@@ -8,17 +8,17 @@ path_to_actag_detection = __file__[:__file__.find("/tests")+1]
 sys.path.append(path_to_actag_detection)
 
 # Import Python library
-from src.actag import AcTag
-from src.tag_parameters import AcTagParams
-from src.sonar_parameters import SonarParams
-from src.median_filter import median_filter, median_filter_multiprocessed
-from src.adaptive_threshold import adaptive_threshold, adaptive_threshold_multiprocessed
-from src.contour_identification import get_contours
-from src.quad_fitting import fit_quadrilaterals_to_contours, get_random_point_and_fit_line, least_squares_line_fit, get_intersection_of_lines
-from src.tag_decoding import decode_tags, check_quad_for_tag,  get_data_bit_locations
+from actag import AcTag
+from actag.tag_parameters import AcTagParams
+from actag.sonar_parameters import SonarParams
+from actag.median_filter import median_filter, median_filter_multiprocessed
+from actag.adaptive_threshold import adaptive_threshold, adaptive_threshold_multiprocessed
+from actag.contour_identification import get_contours
+from actag.quad_fitting import fit_quadrilaterals_to_contours, get_random_point_and_fit_line, least_squares_line_fit, get_intersection_of_lines
+from actag.tag_decoding import decode_tags, check_quad_for_tag,  get_data_bit_locations
 
 # Import Rust library
-import actag_optimized_functions as actag_rust
+import actag.actag_rust as actag_rust
 
 class TestAcTagAlgorithm(unittest.TestCase):
 

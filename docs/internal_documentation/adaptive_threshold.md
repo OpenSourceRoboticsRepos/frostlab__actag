@@ -2,16 +2,16 @@
 
 ## Python Functions
 ```{eval-rst}
-..  automodule:: adaptive_threshold
+..  automodule:: actag.adaptive_threshold
     :members:
 ```
 
 ## Rust Functions
 
 ```{eval-rst}
-.. autofunction:: actag_optimized_functions.adaptive_threshold
+.. autofunction:: actag.actag_rust.adaptive_threshold
 ```
 
 ```{eval-rst}
-.. autofunction:: actag_optimized_functions.adaptive_threshold_multithread
+.. autofunction:: actag.actag_rust.adaptive_threshold_multithread
 ```

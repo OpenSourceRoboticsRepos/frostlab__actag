@@ -2,18 +2,15 @@ import numpy as np
 import matplotlib.pyplot as plt
 import sys
 
-path_to_actag_detection_src = __file__[:__file__.find("/actag.py")+1]
-sys.path.append(path_to_actag_detection_src)
+from .sonar_parameters import SonarParams
+from .tag_parameters import AcTagParams
+from .median_filter import median_filter_multiprocessed
+from .adaptive_threshold import adaptive_threshold_multiprocessed
+from .contour_identification import get_contours, convert_contour_list_to_img
+from .quad_fitting import fit_quadrilaterals_to_contours, add_quads_to_axis
+from .tag_decoding import decode_tags, add_sample_locations_to_axis, add_detected_tags_to_axis
 
-from sonar_parameters import SonarParams
-from tag_parameters import AcTagParams
-from median_filter import median_filter_multiprocessed
-from adaptive_threshold import adaptive_threshold_multiprocessed
-from contour_identification import get_contours, convert_contour_list_to_img
-from quad_fitting import fit_quadrilaterals_to_contours, add_quads_to_axis
-from tag_decoding import decode_tags, add_sample_locations_to_axis, add_detected_tags_to_axis
-
-import actag_optimized_functions as actag_rust
+from actag import actag_rust
 
 class AcTag:
     '''
