@@ -184,12 +184,12 @@ class AcTag:
 
         :meta private:
         '''
-        filtered_img = actag_rust.median_filter_multithread(sonar_img, 
+        filtered_img = rust_impl.median_filter_multithread(sonar_img, 
                                             self.median_filter_kernel_radius, None)
-        binarized_img = actag_rust.adaptive_threshold_multithread(filtered_img, 
+        binarized_img = rust_impl.adaptive_threshold_multithread(filtered_img, 
                                             self.adaptive_threshold_kernel_radius, 
                                             self.adaptive_threshold_offset, None)
-        contour_list = actag_rust.get_contours(binarized_img, 
+        contour_list = rust_impl.get_contours(binarized_img, 
                                     self.sonar_parameters.min_range,
                                     self.sonar_parameters.max_range,
                                     self.sonar_parameters.horizontal_aperture,
@@ -201,7 +201,7 @@ class AcTag:
                                     self.contours_reject_white_shapes, 
                                     self.contours_reject_by_tag_size, 
                                     self.contours_reject_by_area)
-        quad_list = actag_rust.fit_quadrilaterals_to_contours(contour_list, 
+        quad_list = rust_impl.fit_quadrilaterals_to_contours(contour_list, 
                                     sonar_img.shape, 
                                     self.quads_random_seed,
                                     self.quads_points_per_line_ratio,
@@ -211,7 +211,7 @@ class AcTag:
                                     self.quads_parallel_threshold,
                                     self.quads_use_same_random_vals,
                                     self.quads_starting_roll_val)
-        detected_tags = actag_rust.decode_tags(filtered_img, 
+        detected_tags = rust_impl.decode_tags(filtered_img, 
                                     quad_list, 
                                     self.sonar_parameters.min_range,
                                     self.sonar_parameters.max_range,
