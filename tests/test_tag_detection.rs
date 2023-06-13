@@ -1,4 +1,4 @@
-use actag_rust::tag_detection::*;
+use rust_impl::tag_detection::*;
 
 #[test]
 fn test_check_quad_for_tag() {

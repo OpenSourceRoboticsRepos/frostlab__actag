@@ -37,9 +37,11 @@ You will also need to install the following packages. Note that the setup provid
 sudo apt install -y ant default-jdk
 ```
 
+Finally, install the [actag](https://bitbucket.org/frostlab/actag/src/master/) repository onto your own computer.
+
 ### How to Generate Custom AcTag Families
 
-To generate your desired AcTag family, download the [actag](https://bitbucket.org/frostlab/actag/src/master/) repository onto your own computer and run the following command in the [actag_families](https://bitbucket.org/frostlab/actag/src/master/actag_families/) folder: 
+To generate your desired AcTag family, run the following command in the [actag_families](https://bitbucket.org/frostlab/actag/src/master/actag_families/) folder: 
 
 ```
 ./generateAcTags.sh -d <Data bits> -h <Minimum hamming distance> [-i]
@@ -61,7 +63,7 @@ The parameters are as follows:
     * Note: If you are using WSL, this will not work unless you have a display server like XLaunch running.
     * The generated images will be very small, so if you want them bigger, you'll need to rescale them. To do so, you may use the following command: ```$ convert <small_marker>.png -scale <scale_chosen_in_percent>% <big_marker>.png```
 
-When the generation script terminates, your new custom AcTag family will be ready to use. For more information on detecting your AcTag families in sonar or camera imagery, see [Detecting AcTags](./actag_detection.md).
+When the generation script terminates, your new custom AcTag family will be ready to use. Pass the file path of your new AcTag family file to the ```tag_family``` parameter of the {class}`AcTag <actag.AcTag>` class. For more information on detecting your AcTag families in sonar or camera imagery, see [Detecting AcTags](./actag_detection.md).
 
 ### Example Usage
 

@@ -9,9 +9,9 @@
 ## Rust Functions
 
 ```{eval-rst}
-.. autofunction:: actag.actag_rust.adaptive_threshold
+.. autofunction:: actag.rust_impl.adaptive_threshold
 ```
 
 ```{eval-rst}
-.. autofunction:: actag.actag_rust.adaptive_threshold_multithread
+.. autofunction:: actag.rust_impl.adaptive_threshold_multithread
 ```

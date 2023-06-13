@@ -1,5 +1,5 @@
 use criterion::{criterion_group, criterion_main, Criterion};
-use actag_rust::filters::{median_filter_multithread, adaptive_threshold_multithread, bilateral_filter_multithread};
+use rust_impl::filters::{median_filter_multithread, adaptive_threshold_multithread, bilateral_filter_multithread};
 
 
 pub fn criterion_benchmark(c: &mut Criterion) {

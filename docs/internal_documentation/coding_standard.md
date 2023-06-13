@@ -12,10 +12,10 @@ This is the coding standard used for writing Docstrings for Sphinx, using the [S
 
 4. Do not include raw links in docstrings. Instead, follow this guide to [link to external webpages](https://sublime-and-sphinx-guide.readthedocs.io/en/latest/references.html#links-to-external-web-pages).
 
-5. When referencing other functions in the code, use the [:func:](https://stackoverflow.com/questions/71798784/sphinx-autodoc-how-to-cross-link-to-a-function-documented-on-another-page>) directive:
+5. When referencing other functions in the code, use the [:func:](https://stackoverflow.com/questions/71798784/sphinx-autodoc-how-to-cross-link-to-a-function-documented-on-another-page>) or ``:meth:`` directives:
 
 ```
-:func:`actag.actag_rust.bilateral_filter`
+:func:`actag.rust_impl.bilateral_filter`
 ```
 
 6. When referencing other parameters, surround them with double backticks to create the following effect: ```parameter```. Do the same for any calculations, code blocks, file paths, or other code-related text.

@@ -34,8 +34,12 @@ from actag import AcTag
 ```
 actagDetector = AcTag(min_range=0.1, max_range=1.5, horizontal_aperture=1.0472, 
                       vertical_aperture=0.20944, tag_family="AcTag24h10", 
-                      tag_size=0.130628571428644, median_filter_kernel_radius=4, 
-                      adaptive_threshold_kernel_radius=8, adaptive_threshold_offset=1)
+                      tag_size=0.130628571428644)
+```
+
+*NOTE: If you are using an AcTag family that you generated yourself, you will need to pass the path to the AcTag family file in the ```tag_family``` parameter instead of the AcTag family name. For example:*
+```python 
+tag_family="/home/user/actag/actag_families/generated_families/AcTag24h4.java"
 ```
 
 3. Call {meth}`run_detection <actag.AcTag.run_detection>` with the sonar image. For example: 

@@ -1,6 +1,6 @@
 # Constructing AcTags
 
-Once you've picked an AcTag family to use, you can now begin constructing physical AcTags. AcTags were designed to be cheap and easy to manufacture. Below is the AcTag Bill of Materials for a 1' tag and a 2' tag:
+Once you've [picked an AcTag family](./actag_families.md) to use, you can begin constructing physical AcTags. AcTags were designed to be cheap and easy to manufacture. Below is the AcTag Bill of Materials for a 1' tag and a 2' tag:
 
 | Material                                            | Unit Cost  | Materials for 1' AcTag  | Materials for 2' AcTag  | Provider | Link |
 | ----------------------------------------------------|------------|--------------------|--------------------|----------|------|

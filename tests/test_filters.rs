@@ -1,4 +1,4 @@
-use actag_rust::filters::*;
+use rust_impl::filters::*;
 
 #[test]
 // This function will test the adaptive_threshold() function and

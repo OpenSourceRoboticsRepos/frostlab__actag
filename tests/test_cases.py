@@ -18,7 +18,7 @@ from actag.quad_fitting import fit_quadrilaterals_to_contours, get_random_point_
 from actag.tag_decoding import decode_tags, check_quad_for_tag,  get_data_bit_locations
 
 # Import Rust library
-import actag.actag_rust as actag_rust
+import actag.rust_impl as actag_rust
 
 class TestAcTagAlgorithm(unittest.TestCase):
 

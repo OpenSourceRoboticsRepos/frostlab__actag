@@ -9,9 +9,9 @@
 ## Rust Functions
 
 ```{eval-rst}
-.. autofunction:: actag.actag_rust.get_contours
+.. autofunction:: actag.rust_impl.get_contours
 ```
 
 ```{eval-rst}
-.. autofunction:: actag.actag_rust.plot_contours
+.. autofunction:: actag.rust_impl.plot_contours
 ```

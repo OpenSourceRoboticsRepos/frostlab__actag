@@ -9,6 +9,7 @@
 project = 'AcTag: Opti-Acoustic Fiducial Markers for Underwater Localization and Mapping'
 copyright = '2023, BYU-FRoStLab'
 author = 'BYU-FRoStLab'
+html_favicon = 'favicon.ico'
 
 import sys
 path_to_actag_py = __file__[:__file__.find("docs")] + "actag_detection/src/"
@@ -39,7 +40,9 @@ myst_enable_extensions = [
 
 templates_path = ['_templates']
 exclude_patterns = ['_build', 'Thumbs.db', '.DS_Store']
-nitpicky = True
+
+# Option to throw errors for smaller issues
+# nitpicky = True
 
 # -- Options for HTML output -------------------------------------------------
 # https://www.sphinx-doc.org/en/master/usage/configuration.html#options-for-html-output

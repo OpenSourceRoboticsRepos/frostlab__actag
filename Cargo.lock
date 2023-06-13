@@ -14,28 +14,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "actag_rust"
-version = "0.1.0"
-dependencies = [
- "criterion",
- "crossbeam",
- "float-cmp",
- "geo",
- "indicatif",
- "itertools-num",
- "libm 0.1.4",
- "lstsq",
- "nalgebra",
- "ndarray",
- "num",
- "num_cpus",
- "pyo3",
- "randomkit",
- "rug",
- "substring",
-]
-
-[[package]]
 name = "approx"
 version = "0.5.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -902,6 +880,28 @@ dependencies = [
  "az",
  "gmp-mpfr-sys",
  "libc",
+]
+
+[[package]]
+name = "rust_impl"
+version = "0.1.0"
+dependencies = [
+ "criterion",
+ "crossbeam",
+ "float-cmp",
+ "geo",
+ "indicatif",
+ "itertools-num",
+ "libm 0.1.4",
+ "lstsq",
+ "nalgebra",
+ "ndarray",
+ "num",
+ "num_cpus",
+ "pyo3",
+ "randomkit",
+ "rug",
+ "substring",
 ]
 
 [[package]]

@@ -4,7 +4,7 @@ build-backend = "maturin"
 
 [tool.maturin]
 python-source = "python"
-module-name = "actag.actag_rust"
+module-name = "actag.rust_impl"
 
 [project]
 name = "actag"
@@ -12,6 +12,13 @@ version = "0.1.0"
 description = "AcTag: Opti-Acoustic Fiducial Markers for Underwater Localization and Mapping"
 license = "BSD-2-Clause"
 requires-python = ">=3.9"
+dependencies = [
+    "opencv-python",
+    "matplotlib",
+    "numpy",
+    "maturin",
+    "patchelf",
+]
 classifiers = [
     "Programming Language :: Rust",
     "Programming Language :: Python :: Implementation :: CPython",

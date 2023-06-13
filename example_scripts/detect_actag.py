@@ -2,10 +2,14 @@ import sys
 import cv2
 import numpy as np
 
-path_to_actag_detection = __file__[:__file__.find("/example_scripts")+1]
+path_to_actag_detection = __file__[:__file__.find("example_scripts")]
+if '/' in path_to_actag_detection:
+    path_char = '/'
+else:
+    path_char = '\\'
 sys.path.append(path_to_actag_detection)
 
-from src.actag import AcTag
+from actag import AcTag
 
 # Helper function that parses AcTag detection data
 # and prints the results
@@ -67,11 +71,12 @@ def main():
 
     # Load the video
     video_file = "exampleSonarVideo.mp4"
-    cap = cv2.VideoCapture(video_file)
+    video_file_path = path_to_actag_detection + path_char + "example_scripts" + path_char + video_file
+    cap = cv2.VideoCapture(video_file_path)
 
     # Check if camera opened successfully
     if (cap.isOpened() == False): 
-        raise ValueError(f"Error opening video stream or file: {video_file}")
+        raise ValueError(f"Error opening video stream or file: {video_file_path}")
     
     # Read until video is completed
     while True:
@@ -83,7 +88,6 @@ def main():
             my_sonar_image = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
 
             # Detect tags in the image
-            my_sonar_image = cv2.imread("exampleSonarImage.png", cv2.IMREAD_GRAYSCALE)
             detected_tags = detector.run_detection(my_sonar_image)
 
             print(detected_tags)

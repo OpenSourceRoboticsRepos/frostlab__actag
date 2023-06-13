@@ -3,7 +3,7 @@ import sys
 import numpy as np
 from apriltag import apriltag
 
-path_to_actag_detection = __file__[:__file__.find("/example_scripts")+1]
+path_to_actag_detection = __file__[:__file__.find("example_scripts")]
 sys.path.append(path_to_actag_detection)
 
 # Demonstrates the use of the apriltag class
