@@ -90,8 +90,6 @@ def main():
             # Detect tags in the image
             detected_tags = detector.run_detection(my_sonar_image)
 
-            print(detected_tags)
-
             # Parse and print results
             parse_and_print_results(detected_tags)
 
