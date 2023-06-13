@@ -82,10 +82,10 @@ steps:
   # Build the first 2 wheels again for publishing to PyPI
   - conda deactivate
   - conda activate env3.9
-  - matruin build --release
+  - maturin build --release
   - conda deactivate
   - conda activate env3.10
-  - matruin build --release
+  - maturin build --release
 
 # Upload the changes to PyPI, since all of the tests passed
 # Only run this on the master branch.
