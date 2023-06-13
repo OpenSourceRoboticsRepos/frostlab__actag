@@ -25,6 +25,10 @@ steps:
 - name: Test Detection Code
   image: python:3.9 # Install Python 3
   commands:
+  # Update packages
+  - apt-get update
+  - apt-get install libgl1
+
   # Install Rust
   - curl --proto '=https' --tlsv1.2 https://sh.rustup.rs -sSf --verbose | sh -s -- -y
   - . "$HOME/.cargo/env"
@@ -47,7 +51,8 @@ steps:
 
   # Run test cases - Python 3.9
   - pip install -r requirements_drone.txt
-  - maturin develop --release
+  - maturin build --release
+  - pip install target/wheels/*.whl
   - python tests/test_cases.py
 
   # Make a 3.10 conda environment
@@ -57,7 +62,7 @@ steps:
 
   # Run test cases - Python 3.10
   - pip install -r requirements_drone.txt
-  - maturin develop --release
+  - pip install target/wheels/*.whl
   - python tests/test_cases.py
 
   # Make a 3.11 conda environment
@@ -67,11 +72,8 @@ steps:
 
   # Run test cases - Python 3.11
   - pip install -r requirements_drone.txt
-  - maturin develop --release
+  - pip install target/wheels/*.whl
   - python tests/test_cases.py
-
-  # Build the python wheel for publishing
-  - maturin build --release
 
 # Upload the changes to PyPI, since all of the tests passed
 # Only run this on the master branch.
