@@ -62,6 +62,8 @@ steps:
 
   # Run test cases - Python 3.10
   - pip install -r requirements_drone.txt
+  - rm target/wheels/*.whl
+  - maturin build --release
   - pip install target/wheels/*.whl
   - python tests/test_cases.py
 
@@ -72,8 +74,18 @@ steps:
 
   # Run test cases - Python 3.11
   - pip install -r requirements_drone.txt
+  - rm target/wheels/*.whl
+  - maturin build --release
   - pip install target/wheels/*.whl
   - python tests/test_cases.py
+
+  # Build the first 2 wheels again for publishing to PyPI
+  - conda deactivate
+  - conda activate env3.9
+  - matruin build --release
+  - conda deactivate
+  - conda activate env3.10
+  - matruin build --release
 
 # Upload the changes to PyPI, since all of the tests passed
 # Only run this on the master branch.
