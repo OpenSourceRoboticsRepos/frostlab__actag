@@ -26,8 +26,8 @@ steps:
   image: python:3.9 # Install Python 3
   commands:
   # Update packages
-  - apt-get update
-  - apt-get install libgl1
+  - apt-get update -y
+  - apt-get install libgl1 -y
 
   # Install Rust
   - curl --proto '=https' --tlsv1.2 https://sh.rustup.rs -sSf --verbose | sh -s -- -y
