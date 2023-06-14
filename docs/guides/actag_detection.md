@@ -13,14 +13,8 @@ The [actag](https://bitbucket.org/frostlab/actag/src/master/) repository and [ap
 ![Alt text](../../actag_families/image_files/example_images/ResultImage.png "AcTag detected by a sonar.")
 
 ### Prerequisites
-To use this library, you will need to have Python 3.9 or higher installed. Download the [actag](https://bitbucket.org/frostlab/actag/src/master/) repository onto your computer, and then install any necessary dependencies by running the following command in the [actag_detection](https://bitbucket.org/frostlab/actag/src/master/actag_detection/) folder:
 
-```
-pip install -r requirements.txt
-```
-
-You will also need to navigate to the [actag_detection_rust](https://bitbucket.org/frostlab/actag/src/master/actag_detection_rust/) folder and follow the instructions in the README.md to install the optimized functions for improved performance.
-
+Ensure that you have installed and can use the AcTag library. If you have not already done so, then please refer to the [installation instructions](./quickstart.md#installation)
 
 ### How to Detect AcTags with a Sonar
 Once an AcTag has been captured in a sonar image, you can use the {class}`AcTag <actag.AcTag>` class to detect it. The {class}`AcTag <actag.AcTag>` class takes a sonar image as input, and returns a list of all the detected tags. For each tag, the tag id, corner indices, and corner range and azimuth values will be returned. Follow the steps below to use the {class}`AcTag <actag.AcTag>` class:
