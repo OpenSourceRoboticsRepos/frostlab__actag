@@ -32,7 +32,7 @@ Once you have the materials, follow the instruction below to build your AcTag:
 
 5. Re-align the tag face with the tag back (with the acoustic foam and steel spacers in between). Use the ``#6 x 1 in. inch Metal Screws`` and the ``#6-32 Steel Cap Nuts`` to connect the tag face to the tag back. The screws should be put through the tag face, with the cap nuts on the tag back. 
 
-Congradulations, your AcTag is complete! It is ready to be viewed by a sonar and a camera, so feel free to start [capturing footage](actag_usage.md) of your AcTag. When you are ready to detect your AcTag with an imaging sonar or camera, see [Detecting AcTags](actag_detection.md) for more information.
+Congratulations, your AcTag is complete! It is ready to be viewed by a sonar and a camera, so feel free to start [capturing footage](actag_usage.md) of your AcTag. When you are ready to detect your AcTag with an imaging sonar or camera, see [Detecting AcTags](actag_detection.md) for more information.
 
 (markdown-header-modifying-actags)=
 ## Modifying AcTags
@@ -40,6 +40,6 @@ There are many reasons why you would want to modify your AcTag. Perhaps you want
 
 To customize an AcTag, you'll want to seperate the tag back from the rest of the materials. First, unscrew the tag face from the tag back and set aside the screws and nuts. Remove the steel spacers from the foam. If it's possible to remove the foam, do so.
 
-Now that you have your tag back, you can drill holes in it and add custom designed modules for your specific purpose, whether it be a weight, a mounting surface, a buoy connection, or more. We know that each robotic application is unique, and so have decided to leave it up to the user on how they want to modify their AcTag for their specific scenario.
+Now that you have your tag back, you can drill holes in it and add custom designed modules for your specific purpose, whether it be a weight, a mounting surface, a buoy connection, or something else. We know that each robotic application is unique so we encourage modification of the AcTags for your specific use cases, noting that the tag face should remain unmodified to ensure tag detection is uncompromised.
 
-Once you are finished adding any custom modules, replace the steel spacers (and the foam if it was removed). Using the screws and the cap nuts, reattached the tag face to the tag back. Now, you are ready to use your customized AcTag.
+Once you are finished adding any custom modules, replace the steel spacers (and the foam if it was removed). Using the screws and the cap nuts, reattach the tag face to the tag back. Now, you are ready to use your customized AcTag.
