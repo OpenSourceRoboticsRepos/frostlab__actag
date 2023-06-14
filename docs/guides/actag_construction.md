@@ -32,7 +32,7 @@ Once you have the materials, follow the instruction below to build your AcTag:
 
 5. Re-align the tag face with the tag back (with the acoustic foam and steel spacers in between). Use the ``#6 x 1 in. inch Metal Screws`` and the ``#6-32 Steel Cap Nuts`` to connect the tag face to the tag back. The screws should be put through the tag face, with the cap nuts on the tag back. 
 
-Congradulations, your AcTag is complete! It is ready to be viewed by a sonar and a camera, so feel free to start [capturing footage](actag_usage.md) of your AcTag. When you are ready to detect your AcTag with an imaging sonar or camera, see [Detecting AcTags](actag_detection.md) for more information.
+Congratulations, your AcTag is complete! It is ready to be viewed by a sonar and a camera, so feel free to start [capturing footage](actag_usage.md) of your AcTag. When you are ready to detect your AcTag with an imaging sonar or camera, see [Detecting AcTags](actag_detection.md) for more information.
 
 (markdown-header-modifying-actags)=
 ## Modifying AcTags
