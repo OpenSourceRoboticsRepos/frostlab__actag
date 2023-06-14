@@ -40,6 +40,6 @@ There are many reasons why you would want to modify your AcTag. Perhaps you want
 
 To customize an AcTag, you'll want to seperate the tag back from the rest of the materials. First, unscrew the tag face from the tag back and set aside the screws and nuts. Remove the steel spacers from the foam. If it's possible to remove the foam, do so.
 
-Now that you have your tag back, you can drill holes in it and add custom designed modules for your specific purpose, whether it be a weight, a mounting surface, a buoy connection, or more. We know that each robotic application is unique, and so have decided to leave it up to the user on how they want to modify their AcTag for their specific scenario.
+Now that you have your tag back, you can drill holes in it and add custom designed modules for your specific purpose, whether it be a weight, a mounting surface, a buoy connection, or something else. We know that each robotic application is unique so we encourage modification of the AcTags for your specific use cases, noting that the tag face should remain unmodified to ensure tag detection is uncompromised.
 
-Once you are finished adding any custom modules, replace the steel spacers (and the foam if it was removed). Using the screws and the cap nuts, reattached the tag face to the tag back. Now, you are ready to use your customized AcTag.
+Once you are finished adding any custom modules, replace the steel spacers (and the foam if it was removed). Using the screws and the cap nuts, reattach the tag face to the tag back. Now, you are ready to use your customized AcTag.
