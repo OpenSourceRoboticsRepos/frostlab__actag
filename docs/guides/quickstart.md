@@ -70,9 +70,32 @@ Looks like we did! The ``detected_tags`` variable is a list of lists, where each
        [ 1.0969697 ,  0.11081034]])]
 ```
 
-This list has three enteries in it. The first entry is the tag ID, the second entry is the pixel coordinates of the tag corners, and the third entry is the range and azimuth coordinates of the tag corners relative to the sonar. The above information can be formatted as follows:
+This list has three enteries in it. The first entry is the tag ID, the second entry is the pixel coordinates of the tag corners, and the third entry is the range and azimuth coordinates of the tag corners relative to the sonar. Let's write a script to make this a little more readable. Run the following code to do so:
+
+```python
+# Helper function that parses AcTag detection data
+# and prints the results
+def parse_and_print_results(detected_tags):
+
+    num_detected_tags = len(detected_tags)
+    print("Number of Detected Tags: ", num_detected_tags)
+
+    for i in range(0, len(detected_tags)):
+        print("==== Tag #" + str(i) + " ====")
+        detected_tag = detected_tags[i]
+        print("Tag ID: ", detected_tag[0])
+        print("Corner Locations: \n", detected_tag[1])
+        print("Corner Range & Azimuth Locations: \n", detected_tag[2])
+
+# Parse and print results
+parse_and_print_results(detected_tags)
+```
+
+Now, we get the following output:
 
 ```
+Number of Detected Tags:  1
+==== Tag #0 ====
 Tag ID:  0
 Corner Locations: 
  [[145 315]
@@ -86,7 +109,55 @@ Corner Range & Azimuth Locations:
  [ 1.0969697   0.11081034]]
 ```
 
-If we take the tag corner locations and [plot them](./actag_detection.md#example-script) onto the original image, we'll get something like this:
+Let's take this one step further. We can easily visualize the results by taking the tag corner locations and ploting them onto the original image. Run the following code on your machine:
+
+```python
+# This helper function draws the detected tags onto the image
+def visualize_decoded_tags(my_sonar_image, detected_tags):
+
+    output_image = cv2.cvtColor(my_sonar_image, cv2.COLOR_GRAY2RGB)
+    for detected_tag in detected_tags:
+        # Extract corner points
+        corner_locs = detected_tag[1]
+        ptA = (corner_locs[0][0], corner_locs[0][1])
+        ptB = (corner_locs[1][0], corner_locs[1][1])
+        ptC = (corner_locs[2][0], corner_locs[2][1])
+        ptD = (corner_locs[3][0], corner_locs[3][1])
+
+        # Reverse x and y to get the correct orientation with cv2.imshow()
+        ptA = (ptA[1], ptA[0])
+        ptB = (ptB[1], ptB[0])
+        ptC = (ptC[1], ptC[0])
+        ptD = (ptD[1], ptD[0])
+
+        # Draw the bounding box of the AcTag Square
+        color = (0, 255, 0)
+        cv2.line(output_image, ptA, ptB, color, 1)
+        cv2.putText(output_image, "1", ptA, cv2.FONT_HERSHEY_SIMPLEX, 0.5, color, 1)
+        cv2.line(output_image, ptB, ptC, color, 1)
+        cv2.putText(output_image, "2", ptB, cv2.FONT_HERSHEY_SIMPLEX, 0.5, color, 1)
+        cv2.line(output_image, ptC, ptD, color, 1)
+        cv2.putText(output_image, "3", ptC, cv2.FONT_HERSHEY_SIMPLEX, 0.5, color, 1)
+        cv2.line(output_image, ptD, ptA, color, 1)
+        cv2.putText(output_image, "4", ptD, cv2.FONT_HERSHEY_SIMPLEX, 0.5, color, 1)
+
+        # Put the Tag ID in the center
+        center = (int((ptA[0] + ptC[0]) / 2), int((ptA[1] + ptC[1]) / 2))
+        cv2.putText(output_image, "#" + str(detected_tag[0]), center,
+            cv2.FONT_HERSHEY_SIMPLEX, 0.5, color, 1)
+        
+    return output_image
+
+# Visualize decoded tags on the original image
+output_image = visualize_decoded_tags(my_sonar_image, detected_tags)
+cv2.imshow("Detected Tags", output_image)
+
+# Press Q on keyboard while the window is selected to exit
+if cv2.waitKey(10) & 0xFF == ord('q'):
+       break
+```
+
+Now, we can clearly see the corner locations, the order of the corners, and the tag ID of the detected tag:
 
 <img src="../../actag_families/image_files/example_images/ExampleSonarImageDetected.png" alt="Example Sonar Image with the AcTag corners shown.">
 
@@ -98,14 +169,76 @@ Here is all of the above code, consolidated into one code block for convenience:
 import actag
 import cv2
 
+# Helper function that parses AcTag detection data
+# and prints the results
+def parse_and_print_results(detected_tags):
+
+    num_detected_tags = len(detected_tags)
+    print("Number of Detected Tags: ", num_detected_tags)
+
+    for i in range(0, len(detected_tags)):
+        print("==== Tag #" + str(i) + " ====")
+        detected_tag = detected_tags[i]
+        print("Tag ID: ", detected_tag[0])
+        print("Corner Locations: \n", detected_tag[1])
+        print("Corner Range & Azimuth Locations: \n", detected_tag[2])
+
+# This helper function draws the detected tags onto the image
+def visualize_decoded_tags(my_sonar_image, detected_tags):
+
+    output_image = cv2.cvtColor(my_sonar_image, cv2.COLOR_GRAY2RGB)
+    for detected_tag in detected_tags:
+        # Extract corner points
+        corner_locs = detected_tag[1]
+        ptA = (corner_locs[0][0], corner_locs[0][1])
+        ptB = (corner_locs[1][0], corner_locs[1][1])
+        ptC = (corner_locs[2][0], corner_locs[2][1])
+        ptD = (corner_locs[3][0], corner_locs[3][1])
+
+        # Reverse x and y to get the correct orientation with cv2.imshow()
+        ptA = (ptA[1], ptA[0])
+        ptB = (ptB[1], ptB[0])
+        ptC = (ptC[1], ptC[0])
+        ptD = (ptD[1], ptD[0])
+
+        # Draw the bounding box of the AcTag Square
+        color = (0, 255, 0)
+        cv2.line(output_image, ptA, ptB, color, 1)
+        cv2.putText(output_image, "1", ptA, cv2.FONT_HERSHEY_SIMPLEX, 0.5, color, 1)
+        cv2.line(output_image, ptB, ptC, color, 1)
+        cv2.putText(output_image, "2", ptB, cv2.FONT_HERSHEY_SIMPLEX, 0.5, color, 1)
+        cv2.line(output_image, ptC, ptD, color, 1)
+        cv2.putText(output_image, "3", ptC, cv2.FONT_HERSHEY_SIMPLEX, 0.5, color, 1)
+        cv2.line(output_image, ptD, ptA, color, 1)
+        cv2.putText(output_image, "4", ptD, cv2.FONT_HERSHEY_SIMPLEX, 0.5, color, 1)
+
+        # Put the Tag ID in the center
+        center = (int((ptA[0] + ptC[0]) / 2), int((ptA[1] + ptC[1]) / 2))
+        cv2.putText(output_image, "#" + str(detected_tag[0]), center,
+            cv2.FONT_HERSHEY_SIMPLEX, 0.5, color, 1)
+        
+    return output_image
+
+# Run the detection algorithm
 detector = actag.AcTag(min_range=0.1, max_range=1.5, horizontal_aperture=1.0472, 
                        tag_family="AcTag24h10", tag_size=0.130628571428644, 
                        quads_random_seed=123456)
 my_sonar_image = cv2.imread("exampleSonarImage.png")
 detected_tags = detector.run_detection(my_sonar_image)
 
-print(detected_tags)
+# Parse and print results
+parse_and_print_results(detected_tags)
+
+# Visualize decoded tags on the original image
+output_image = visualize_decoded_tags(my_sonar_image, detected_tags)
+cv2.imshow("Detected Tags", output_image)
+
+# Press Q on keyboard while the window is selected to exit
+if cv2.waitKey(10) & 0xFF == ord('q'):
+       break
 ```
+
+For a more extensive example script that runs the sonar detection algorithm on a video, see [detect_actag.py](https://bitbucket.org/frostlab/actag/src/master/example_scripts/detect_actag.py).
 
 ## Next Steps
 
