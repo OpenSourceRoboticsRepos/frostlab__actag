@@ -4,7 +4,10 @@ The [actag repository](https://bitbucket.org/frostlab/actag/src/master/) is an o
 
 ## Modifying AcTag
 
-To start adding your modifications, download the [actag](https://bitbucket.org/frostlab/actag/src/master/) repository onto your personal machine. This repository is split up into three main sections: 
+If you will only be making changes on your own machine, and have no intention of having those changes be added into the repository later on, then either download or clone the [actag](https://bitbucket.org/frostlab/actag/src/master/) repository. 
+If you would like to make changes and have them incorporated into the [actag](https://bitbucket.org/frostlab/actag/src/master/) repository then please fork the repository, make your changes, and then submit a pull request to merge your changes into the [develop branch](https://bitbucket.org/frostlab/actag/src/develop/) of the repository.
+
+The repository is split up into three main sections: 
 
 - [Detection](#detection): The code that detects AcTags in sonar imagery. 
 - [Generation](#generation): The code that generates AcTag families.
