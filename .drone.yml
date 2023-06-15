@@ -35,7 +35,7 @@ steps:
   image: python:3.9
   commands:
   # Update packages
-  - apt-get update -y
+  - apt-get update && apt-get install libgl1 -y
   # Install Rust
   - curl --proto '=https' --tlsv1.2 https://sh.rustup.rs -sSf --verbose | sh -s -- -y
   - . "$HOME/.cargo/env"
@@ -49,7 +49,7 @@ steps:
   image: python:3.10
   commands:
   # Update packages
-  - apt-get update -y
+  - apt-get update && apt-get install libgl1 -y
   # Install Rust
   - curl --proto '=https' --tlsv1.2 https://sh.rustup.rs -sSf --verbose | sh -s -- -y
   - . "$HOME/.cargo/env"
@@ -63,7 +63,7 @@ steps:
   image: python:3.11
   commands:
   # Update packages
-  - apt-get update -y
+  - apt-get update && apt-get install libgl1 -y
   # Install Rust
   - curl --proto '=https' --tlsv1.2 https://sh.rustup.rs -sSf --verbose | sh -s -- -y
   - . "$HOME/.cargo/env"
