@@ -19,22 +19,25 @@ class AcTagParams:
     '''
     def __init__(self, tag_family: str, tag_size: float) -> None:
         # See if the user passed us a path for the tag family
-        if tag_family.endswith('.java'):
+        if tag_family.endswith('.java'): # If so, find the tag family name
             self.path_to_tag_family = tag_family
             while tag_family.find("/") != -1:
                 tag_family = tag_family[tag_family.find("/")+1:]
             while tag_family.find("\\") != -1:
                 tag_family = tag_family[tag_family.find("\\")+1:]
             self.tag_family = tag_family[:tag_family.find(".java")]
-        else:
+        else: # Otherwise, calculate the path to the file
             if '/' in __file__:
                 path_char = '/'
             else:
                 path_char = '\\'
             self.tag_family = tag_family
-            path_to_actag_repo = __file__[:__file__.find(path_char + "actag" + path_char) + 1]
-            path_to_actag_families = path_to_actag_repo + "actag" + path_char + "generated_families" + path_char
-            self.path_to_tag_family = path_to_actag_families + self.tag_family + ".java"
+            split_path = __file__.split(path_char)
+            split_path = split_path[:len(split_path) - 1]
+            split_path.append("generated_families")
+            split_path.append(tag_family + ".java")
+            self.path_to_tag_family = path_char.join(split_path)
+            print(self.path_to_tag_family)
 
         # Store inputs
         self.tag_size = tag_size
