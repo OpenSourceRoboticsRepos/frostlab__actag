@@ -10,13 +10,13 @@ steps:
   - cd actag_families
   - ./generateAcTags.sh -d 16 -h 7 -i
   # Check that the family AND images were created
-  - find ./generated_families/AcTag16h7.java
+  - find ../python/actag/generated_families/AcTag16h7.java
   - find ./image_files/AcTag16h7/mosaic.png
   - find ./image_files/AcTag16h7/tag16_07_00000.png
   - find ./actag_files_for_apriltag/AcTag16h7/tagAcTag16h7.c
   - find ./actag_files_for_apriltag/AcTag16h7/tagAcTag16h7.h
   # Delete generated files
-  - rm ./generated_families/AcTag16h7.java
+  - rm ../python/actag/generated_families/AcTag16h7.java
   - rm -rf ./image_files/AcTag16h7/
   - rm -rf ./actag_files_for_apriltag/AcTag16h7/
 
