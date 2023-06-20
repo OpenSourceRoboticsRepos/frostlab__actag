@@ -47,10 +47,10 @@
 
   <target name="build-java">
     <javac
-       srcdir="../actag_families"
-       includes="**/*.java"
+       srcdir="../"
+       includes="**/**/*.java, python/actag/generated_families/*.java"
        debug="on"
-       optimize="off"
+       optimize="on"
        destdir="build"
        compiler="extJavac"
        deprecation="yes"

@@ -661,11 +661,11 @@ public class TagFamilyGenerator
             String cname = String.format("AcTag%dh%d", nbits, minhamming);
             try {
                 final String dir = System.getProperty("user.dir");
-                FileWriter fileWriter = new FileWriter(dir + "/generated_families/" + cname + "Sonar.java");
+                FileWriter fileWriter = new FileWriter(dir + "/../python/actag/generated_families/" + cname + "Sonar.java");
                 PrintWriter printWriter = new PrintWriter(fileWriter);
                 String cnameCam = String.format("AcTag%dh%d", nbits, cameraMinHam);
                 if (isPartialFamily) {
-                    printWriter.printf("// WARNING: This AcTag family is INCOMPLETE. If you need all the\n");
+                    printWriter.printf("// WARNING: This AcTag family MAY BE INCOMPLETE. If you need all the\n");
                     printWriter.printf("// tags in this family, please delete this file and regenerate.\n\n");
                 }
                 printWriter.printf("/** Tag family with %d distinct codes.\n", codes.length);
@@ -762,7 +762,7 @@ public class TagFamilyGenerator
 
                 // Print output for the camera
                 printWriter.close();
-                FileWriter fileWriter2 = new FileWriter(dir + "/generated_families/" + cnameCam + ".java");
+                FileWriter fileWriter2 = new FileWriter(dir + "/../python/actag/generated_families/" + cnameCam + ".java");
                 PrintWriter printWriter2 = new PrintWriter(fileWriter2);
                 printWriter2.printf("package april.tag;\n\n");
                 printWriter2.printf("public class %s extends TagFamily\n", cnameCam);

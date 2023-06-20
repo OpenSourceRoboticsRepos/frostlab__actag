@@ -18,7 +18,7 @@ This repository comes with four AcTag families included and ready for [detection
 * ``AcTag24h8`` with 45 tags
 * ``AcTag24h10`` with 7 tags
 
-To see images of the tags in these families, please refer to the [images_files](https://bitbucket.org/frostlab/actag/src/master/actag_families/image_files/) folder. To detect these families with the {class}`AcTag <actag.AcTag>` class, simply pass the corresponding family name as the ``tag_family`` parameter. For more information on detecting these families in sonar or camera imagery, see [Detecting AcTags](./actag_detection.md).
+To see images of the tags in these families, please refer to the ["actag_families/images_files/"](https://bitbucket.org/frostlab/actag/src/master/actag_families/image_files/) folder. To detect these families with the {class}`AcTag <actag.AcTag>` class, simply pass the corresponding family name as the ``tag_family`` parameter. For more information on detecting these families in sonar or camera imagery, see [Detecting AcTags](./actag_detection.md).
 
 (markdown-header-generating-custom-actag-families)=
 ## Generating Custom AcTag families
@@ -63,7 +63,9 @@ The parameters are as follows:
     * Note: If you are using WSL, this will not work unless you have a display server like XLaunch running.
     * The generated images will be very small, so if you want them bigger, you'll need to rescale them. To do so, you may use the following command: ```$ convert <small_marker>.png -scale <scale_chosen_in_percent>% <big_marker>.png```
 
-When the generation script terminates, your new custom AcTag family will be ready to use. Pass the file path of your new AcTag family file to the ```tag_family``` parameter of the {class}`AcTag <actag.AcTag>` class. For more information on detecting your AcTag families in sonar or camera imagery, see [Detecting AcTags](./actag_detection.md).
+When the generation script terminates, your new custom AcTag family will be ready to use. The ```.java``` file will be found in the ["python/actag/generated_families/"](https://bitbucket.org/frostlab/actag/src/master/python/actag/generated_families/) folder, and the image files can be found in the ["actag_families/image_files/"](https://bitbucket.org/frostlab/actag/src/master/actag_families/image_files/) folder. Finally, the C files for use with [apriltag](https://github.com/AprilRobotics/apriltag) will be located in the ["actag_families/actag_files_for_apriltag/"](https://bitbucket.org/frostlab/actag/src/master/actag_families/actag_files_for_apriltag/) folder.
+
+To use your new family, pass the file path of your new AcTag family Java file to the ```tag_family``` parameter of the {class}`AcTag <actag.AcTag>` class. For more information on detecting your AcTag families in sonar or camera imagery, see [Detecting AcTags](./actag_detection.md).
 
 ### Example Usage
 

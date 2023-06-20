@@ -75,7 +75,6 @@
       23  0
       24  0
 **/
-// Use the following class in the sonar_fiducial_markers repository
 package april.tag;
 
 public class AcTag24h10 extends TagFamily

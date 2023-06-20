@@ -15,7 +15,7 @@
             2                  0.08073449 %
             3                  0.62361360 %
 
-    Generation time: 39.206000 s
+    Generation time: 38.807000 s
 
     Hamming distance between pairs of codes in sonar (accounting for rotation and reversal):
 
@@ -73,7 +73,6 @@
       23  0
       24  0
 **/
-// Use the following class in the sonar_fiducial_markers repository
 package april.tag;
 
 public class AcTag24h8 extends TagFamily
