@@ -73,6 +73,20 @@ steps:
   - pip install target/wheels/*cp311*.whl
   - python tests/test_cases.py
 
+- name: Run Extensive Tests for Master
+  image: python:3.11
+  when:
+    branch:
+    - master
+  environment:
+    RUN_EXTENSIVE_TESTS: "True"
+  commands:
+  # Update packages
+  - apt-get update && apt-get install libgl1 -y
+  # Run test cases
+  - pip install target/wheels/*cp311*.whl
+  - python tests/test_cases.py
+
 # Upload the changes to PyPI, when commit is tagged (new release)
 - name: Publish to PyPI
   image: python:3.9 

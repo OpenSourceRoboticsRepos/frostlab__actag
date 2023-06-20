@@ -3,6 +3,7 @@ import sys
 import cv2
 import numpy as np
 import copy
+import os
 
 path_to_actag_detection = __file__[:__file__.find("/tests")+1]
 sys.path.append(path_to_actag_detection)
@@ -159,6 +160,53 @@ class TestAcTagAlgorithm(unittest.TestCase):
             rust_range_azi = rust_tag[2]
             for j in range(9, 17):
                 self.assertAlmostEqual(python_range_azi[int((j-9)/2)][(j-9)%2], rust_range_azi[int((j-9)/2)][(j-9)%2], places=15)
+
+    # This will make sure that both sides of the algorithm match exactly,
+    # all the way at the top level.
+    def helper_run_detection(self, videoFrames=5):
+        # Load the test image
+        img_path = path_to_actag_detection + "example_scripts/exampleSonarImage.png"
+        my_sonar_image = cv2.imread(img_path, cv2.IMREAD_GRAYSCALE)
+
+        # Initialize the AcTag Detector for Python & Rust
+        python_detector = AcTag(min_range=0.1, max_range=1.5, horizontal_aperture=1.0472, tag_family="AcTag24h10", 
+                        tag_size=0.130628571428644, median_filter_kernel_radius=4, adaptive_threshold_kernel_radius=8, 
+                        adaptive_threshold_offset=1, quads_use_same_random_vals=True, use_optimized_rust_code=False)
+        rust_detector = AcTag(min_range=0.1, max_range=1.5, horizontal_aperture=1.0472, tag_family="AcTag24h10", 
+                        tag_size=0.130628571428644, median_filter_kernel_radius=4, adaptive_threshold_kernel_radius=8, 
+                        adaptive_threshold_offset=1, quads_use_same_random_vals=True, use_optimized_rust_code=True)
+        
+        # Get the results
+        python_results = python_detector.run_detection(my_sonar_image)
+        rust_results = rust_detector.run_detection(my_sonar_image)
+
+        # Make sure they match
+        self.helper_assert_final_results_equal(python_results, rust_results)
+
+        # Load the video file
+        cap = cv2.VideoCapture(path_to_actag_detection + "example_scripts/exampleSonarVideo.mp4")
+
+        # Check if camera opened successfully
+        if (cap.isOpened() == False): 
+            raise Exception("Error opening video stream or file")
+        
+        # Test with the desired number of frames
+        for i in range(0, videoFrames):
+            # Get the next frame
+            ret, frame = cap.read()
+
+            # Convert it to greyscale
+            my_sonar_image = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
+
+            # Get the results
+            python_results = python_detector.run_detection(my_sonar_image)
+            rust_results = rust_detector.run_detection(my_sonar_image)
+
+            # Make sure they match
+            self.helper_assert_final_results_equal(python_results, rust_results)
+        
+        # When everything done, release the video capture object
+        cap.release()
 
     ''' ========== TEST FUNCTIONS ========== '''
 
@@ -543,52 +591,15 @@ class TestAcTagAlgorithm(unittest.TestCase):
             # Make sure the results match
             self.helper_assert_decoded_tags_equal(python_results, rust_results)
 
-    # This will make sure that both sides of the algorithm match exactly,
-    # all the way at the top level.
-    def test_run_detection(self):
-        # Load the test image
-        img_path = path_to_actag_detection + "example_scripts/exampleSonarImage.png"
-        my_sonar_image = cv2.imread(img_path, cv2.IMREAD_GRAYSCALE)
+    # This runs a quick full system test on 5 frames of sonar imagery
+    @unittest.skipIf(os.getenv("RUN_EXTENSIVE_TESTS") == "True", "Will run extensive test instead.")
+    def test_full_algorithm_quick(self):
+        self.helper_run_detection(5)
 
-        # Initialize the AcTag Detector for Python & Rust
-        python_detector = AcTag(min_range=0.1, max_range=1.5, horizontal_aperture=1.0472, tag_family="AcTag24h10", 
-                        tag_size=0.130628571428644, median_filter_kernel_radius=4, adaptive_threshold_kernel_radius=8, 
-                        adaptive_threshold_offset=1, quads_use_same_random_vals=True, use_optimized_rust_code=False)
-        rust_detector = AcTag(min_range=0.1, max_range=1.5, horizontal_aperture=1.0472, tag_family="AcTag24h10", 
-                        tag_size=0.130628571428644, median_filter_kernel_radius=4, adaptive_threshold_kernel_radius=8, 
-                        adaptive_threshold_offset=1, quads_use_same_random_vals=True, use_optimized_rust_code=True)
-        
-        # Get the results
-        python_results = python_detector.run_detection(my_sonar_image)
-        rust_results = rust_detector.run_detection(my_sonar_image)
-
-        # Make sure they match
-        self.helper_assert_final_results_equal(python_results, rust_results)
-
-        # Load the video file
-        cap = cv2.VideoCapture(path_to_actag_detection + "example_scripts/exampleSonarVideo.mp4")
-
-        # Check if camera opened successfully
-        if (cap.isOpened() == False): 
-            raise Exception("Error opening video stream or file")
-        
-        # Test with the first 30 frames of the video
-        for i in range(0, 30):
-            # Get the next frame
-            ret, frame = cap.read()
-
-            # Convert it to greyscale
-            my_sonar_image = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
-
-            # Get the results
-            python_results = python_detector.run_detection(my_sonar_image)
-            rust_results = rust_detector.run_detection(my_sonar_image)
-
-            # Make sure they match
-            self.helper_assert_final_results_equal(python_results, rust_results)
-        
-        # When everything done, release the video capture object
-        cap.release()
+    # This runs an extensive full system test on 30 frames of sonar imagery
+    @unittest.skipIf(os.getenv("RUN_EXTENSIVE_TESTS") != "True", "Not running extensive test.")
+    def test_full_algorithm_extensive(self):
+        self.helper_run_detection(30)
 
 if __name__ == '__main__':
     unittest.main(verbosity=2)
