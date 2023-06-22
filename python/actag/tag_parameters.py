@@ -37,7 +37,6 @@ class AcTagParams:
             split_path.append("generated_families")
             split_path.append(tag_family + ".java")
             self.path_to_tag_family = path_char.join(split_path)
-            print(self.path_to_tag_family)
 
         # Store inputs
         self.tag_size = tag_size

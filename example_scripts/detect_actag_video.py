@@ -66,8 +66,7 @@ def main():
 
     # Initialize the AcTag Detector
     detector = AcTag(min_range=0.1, max_range=1.5, horizontal_aperture=1.0472, tag_family="AcTag24h10", 
-                     tag_size=0.130628571428644, median_filter_kernel_radius=4, adaptive_threshold_kernel_radius=8, 
-                     adaptive_threshold_offset=1, quads_use_same_random_vals=True)
+                     tag_size=0.130628571428644, quads_use_same_random_vals=True)
 
     # Load the video
     video_file = "exampleSonarVideo.mp4"
@@ -86,6 +85,7 @@ def main():
         if ret == True:
             # Convert it to greyscale
             my_sonar_image = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
+            print(my_sonar_image.shape)
 
             # Detect tags in the image
             detected_tags = detector.run_detection(my_sonar_image)
@@ -103,10 +103,10 @@ def main():
         else: 
             break
     
-    # When everything done, release the video capture object
+    # When everything is done, release the video capture object
     cap.release()
     
-    # Closes all the frames
+    # Close all the OpenCV windows
     cv2.destroyAllWindows()
 
 if __name__ == "__main__":

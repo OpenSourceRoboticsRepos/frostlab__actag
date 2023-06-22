@@ -24,6 +24,7 @@ def main():
 
     # Detect tags in the image
     detected_tags = detector.detect(imageInv)
+    print(detected_tags)
 
     # Parse and print results
     num_detected_tags = len(detected_tags)
@@ -77,9 +78,11 @@ def main():
     resized = cv2.resize(image, dim, interpolation = cv2.INTER_AREA)
 
     # Show the output image after AprilTag detection
-    print("Displaying Detected Tags on original image. Press any key while image is selected to quit, or wait 20 seconds.")
+    print("Displaying Detected Tags on original image. Press 'q' to quit.")
     cv2.imshow("Detected Tags", resized)
-    cv2.waitKey(20000)
+    while cv2.waitKey(0) != ord('q'):
+        pass
+    cv2.destroyAllWindows()
 
 if __name__ == "__main__":
     main()

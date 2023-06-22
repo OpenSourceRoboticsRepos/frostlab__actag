@@ -170,11 +170,9 @@ class TestAcTagAlgorithm(unittest.TestCase):
 
         # Initialize the AcTag Detector for Python & Rust
         python_detector = AcTag(min_range=0.1, max_range=1.5, horizontal_aperture=1.0472, tag_family="AcTag24h10", 
-                        tag_size=0.130628571428644, median_filter_kernel_radius=4, adaptive_threshold_kernel_radius=8, 
-                        adaptive_threshold_offset=1, quads_use_same_random_vals=True, use_optimized_rust_code=False)
+                        tag_size=0.130628571428644, quads_use_same_random_vals=True, use_optimized_rust_code=False)
         rust_detector = AcTag(min_range=0.1, max_range=1.5, horizontal_aperture=1.0472, tag_family="AcTag24h10", 
-                        tag_size=0.130628571428644, median_filter_kernel_radius=4, adaptive_threshold_kernel_radius=8, 
-                        adaptive_threshold_offset=1, quads_use_same_random_vals=True, use_optimized_rust_code=True)
+                        tag_size=0.130628571428644, quads_use_same_random_vals=True, use_optimized_rust_code=True)
         
         # Get the results
         python_results = python_detector.run_detection(my_sonar_image)

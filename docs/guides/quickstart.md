@@ -238,8 +238,11 @@ if cv2.waitKey(10) & 0xFF == ord('q'):
        break
 ```
 
-For a more extensive example script that runs the sonar detection algorithm on a video, see [detect_actag.py](https://bitbucket.org/frostlab/actag/src/master/example_scripts/detect_actag.py).
-
 ## Next Steps
 
-Congratulations! You've successfully detected an AcTag. If you want more detail into the process of detecting Actags in a camera or a sonar, see [Detecting AcTags](./actag_detection.md). If you want to see information on the provided AcTag families, or to learn how to generate your own, see [Picking an AcTag Family](./actag_families.md). If you want to start capturing imagery of AcTags in your own environment, see [Constructing AcTags](actag_construction.md) and [Using AcTags](actag_usage.md). Finally, if you are interested in altering the source code or contributing to the AcTag repository, please refer to [Developing AcTag](developing.md).
+Congratulations! You've successfully detected an AcTag. For more examples of the various ways to detect AcTags and plot the results, see [Detecting AcTags](./actag_detection.md). It includes multiple useful examples for first-timers, including:
+- Detecting AcTags in a camera with the [AprilTag](https://github.com/AprilRobotics/apriltag) library
+- Plotting detected tags in a polar coordinate system
+- Detecting AcTags in a video feed
+
+If you want to see information on the provided AcTag families, or to learn how to generate your own, see [Picking an AcTag Family](./actag_families.md). If you want to start capturing imagery of AcTags in your own environment, see [Constructing AcTags](actag_construction.md) and [Using AcTags](actag_usage.md). Finally, if you are interested in altering the source code or contributing to the AcTag repository, please refer to [Developing AcTag](developing.md).
