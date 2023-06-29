@@ -30,9 +30,14 @@ steps:
   - . "$HOME/.cargo/env"
   # Run Rust tests
   - cargo test --no-default-features
-  
-- name: Setup Python 3.9
+
+- name: Quick Test Python 3.9
   image: python:3.9
+  when:
+    branch:
+      exclude:
+      - develop
+      - master
   commands:
   # Update packages
   - apt-get update && apt-get install libgl1 -y
@@ -45,15 +50,6 @@ steps:
   # Build and install actag wheel
   - maturin build --release
   - pip install target/wheels/*cp39*.whl
-
-- name: Quick Test Python 3.9
-  image: python:3.9
-  when:
-    branch:
-      exclude:
-      - develop
-      - master
-  commands:
   # Run python tests
   - python tests/test_cases.py
 
@@ -66,13 +62,27 @@ steps:
   environment:
     RUN_EXTENSIVE_TESTS: "True"
   commands:
-  # Install OpenCV
-  - pip install opencv-contrib-python
+  # Update packages
+  - apt-get update && apt-get install libgl1 -y
+  # Install Rust
+  - curl --proto '=https' --tlsv1.2 https://sh.rustup.rs -sSf --verbose | sh -s -- -y
+  - . "$HOME/.cargo/env"
+  # Update pip and install necessary dependencies
+  - pip install -U pip
+  - pip install -r requirements_drone.txt
+  # Build and install actag wheel
+  - maturin build --release
+  - pip install target/wheels/*cp39*.whl
   # Run python tests
   - python tests/test_cases.py
 
-- name: Setup Python 3.10
+- name: Quick Test Python 3.10
   image: python:3.10
+  when:
+    branch:
+      exclude:
+      - develop
+      - master
   commands:
   # Update packages
   - apt-get update && apt-get install libgl1 -y
@@ -85,15 +95,6 @@ steps:
   # Build and install actag wheel
   - maturin build --release
   - pip install target/wheels/*cp310*.whl
-
-- name: Quick Test Python 3.10
-  image: python:3.10
-  when:
-    branch:
-      exclude:
-      - develop
-      - master
-  commands:
   # Run python tests
   - python tests/test_cases.py
 
@@ -106,13 +107,27 @@ steps:
   environment:
     RUN_EXTENSIVE_TESTS: "True"
   commands:
-  # Install OpenCV
-  - pip install opencv-contrib-python
+  # Update packages
+  - apt-get update && apt-get install libgl1 -y
+  # Install Rust
+  - curl --proto '=https' --tlsv1.2 https://sh.rustup.rs -sSf --verbose | sh -s -- -y
+  - . "$HOME/.cargo/env"
+  # Update pip and install necessary dependencies
+  - pip install -U pip
+  - pip install -r requirements_drone.txt
+  # Build and install actag wheel
+  - maturin build --release
+  - pip install target/wheels/*cp310*.whl
   # Run python tests
   - python tests/test_cases.py
 
-- name: Setup Python 3.11
+- name: Quick Test Python 3.11
   image: python:3.11
+  when:
+    branch:
+      exclude:
+      - develop
+      - master
   commands:
   # Update packages
   - apt-get update && apt-get install libgl1 -y
@@ -125,15 +140,6 @@ steps:
   # Build and install actag wheel
   - maturin build --release
   - pip install target/wheels/*cp311*.whl
-
-- name: Quick Test Python 3.11
-  image: python:3.11
-  when:
-    branch:
-      exclude:
-      - develop
-      - master
-  commands:
   # Run python tests
   - python tests/test_cases.py
 
@@ -146,8 +152,17 @@ steps:
   environment:
     RUN_EXTENSIVE_TESTS: "True"
   commands:
-  # Install OpenCV
-  - pip install opencv-contrib-python
+  # Update packages
+  - apt-get update && apt-get install libgl1 -y
+  # Install Rust
+  - curl --proto '=https' --tlsv1.2 https://sh.rustup.rs -sSf --verbose | sh -s -- -y
+  - . "$HOME/.cargo/env"
+  # Update pip and install necessary dependencies
+  - pip install -U pip
+  - pip install -r requirements_drone.txt
+  # Build and install actag wheel
+  - maturin build --release
+  - pip install target/wheels/*cp311*.whl
   # Run python tests
   - python tests/test_cases.py
 
