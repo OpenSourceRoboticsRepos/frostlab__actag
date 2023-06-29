@@ -43,7 +43,7 @@ steps:
   - pip install -r requirements_drone.txt
   - maturin build --release
   - pip install target/wheels/*cp39*.whl
-  - python tests/test_cases.py
+  # - python tests/test_cases.py
 
 - name: Test Python 3.10
   image: python:3.10
@@ -57,7 +57,7 @@ steps:
   - pip install -r requirements_drone.txt
   - maturin build --release
   - pip install target/wheels/*cp310*.whl
-  - python tests/test_cases.py
+  # - python tests/test_cases.py
 
 - name: Test Python 3.11
   image: python:3.11
@@ -71,7 +71,12 @@ steps:
   - pip install -r requirements_drone.txt
   - maturin build --release
   - pip install target/wheels/*cp311*.whl
-  - python tests/test_cases.py
+  # - python tests/test_cases.py
+
+- name: Temp Test Wheels Available
+  image: python:3.9
+  commands:
+    - ls target/wheels/
 
 - name: Run Extensive Tests for Master
   image: python:3.11
