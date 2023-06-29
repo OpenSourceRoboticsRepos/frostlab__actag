@@ -82,14 +82,15 @@ steps:
   image: python:3.11
   when:
     branch:
+    - develop
     - master
   environment:
     RUN_EXTENSIVE_TESTS: "True"
   commands:
-  # Update packages
-  - apt-get update && apt-get install libgl1 -y
-  # Run test cases
-  - pip install target/wheels/*cp311*.whl
+  # # Update packages
+  # - apt-get update && apt-get install libgl1 -y
+  # # Run test cases
+  # - pip install target/wheels/*cp311*.whl
   - python tests/test_cases.py
 
 # Upload the changes to PyPI, when commit is tagged (new release)
