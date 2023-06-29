@@ -32,11 +32,9 @@ class AcTagParams:
             else:
                 path_char = '\\'
             self.tag_family = tag_family
-            split_path = __file__.split(path_char)
-            split_path = split_path[:len(split_path) - 1]
-            split_path.append("generated_families")
-            split_path.append(tag_family + ".java")
-            self.path_to_tag_family = path_char.join(split_path)
+            path_to_actag_repo = path_char.join(__file__.split(path_char)[:-2])
+            path_to_actag_families = path_to_actag_repo + path_char + "actag" + path_char + "generated_families" + path_char
+            self.path_to_tag_family = path_to_actag_families + self.tag_family + ".java"
 
         # Store inputs
         self.tag_size = tag_size
