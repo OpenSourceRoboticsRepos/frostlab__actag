@@ -19,6 +19,8 @@ steps:
   - rm ../python/actag/generated_families/AcTag16h7.java
   - rm -rf ./image_files/AcTag16h7/
   - rm -rf ./actag_files_for_apriltag/AcTag16h7/
+  depends_on:
+  - clone
 
 - name: Test Rust
   image: python:3.9
@@ -30,6 +32,8 @@ steps:
   - . "$HOME/.cargo/env"
   # Run Rust tests
   - cargo test --no-default-features
+  depends_on:
+  - Test Tag Family Generation
 
 - name: Quick Test Python 3.9
   image: python:3.9
@@ -52,6 +56,8 @@ steps:
   - pip install target/wheels/*cp39*.whl
   # Run python tests
   - python tests/test_cases.py
+  depends_on:
+  - Test Rust
 
 - name: Test Python 3.9
   image: python:3.9
@@ -75,6 +81,8 @@ steps:
   - pip install target/wheels/*cp39*.whl
   # Run python tests
   - python tests/test_cases.py
+  depends_on:
+  - Test Rust
 
 - name: Quick Test Python 3.10
   image: python:3.10
@@ -97,6 +105,8 @@ steps:
   - pip install target/wheels/*cp310*.whl
   # Run python tests
   - python tests/test_cases.py
+  depends_on:
+  - Test Rust
 
 - name: Test Python 3.10
   image: python:3.10
@@ -120,6 +130,8 @@ steps:
   - pip install target/wheels/*cp310*.whl
   # Run python tests
   - python tests/test_cases.py
+  depends_on:
+  - Test Rust
 
 - name: Quick Test Python 3.11
   image: python:3.11
@@ -142,6 +154,8 @@ steps:
   - pip install target/wheels/*cp311*.whl
   # Run python tests
   - python tests/test_cases.py
+  depends_on:
+  - Test Rust
 
 - name: Test Python 3.11
   image: python:3.11
@@ -165,6 +179,8 @@ steps:
   - pip install target/wheels/*cp311*.whl
   # Run python tests
   - python tests/test_cases.py
+  depends_on:
+  - Test Rust
 
 # Upload the changes to PyPI, when commit is tagged (new release)
 - name: Publish to PyPI
@@ -178,5 +194,9 @@ steps:
     password:
       from_secret: pypi_password
   commands:
-    - pip install twine
-    - twine upload target/wheels/* --username $username --password $password
+  - pip install twine
+  - twine upload target/wheels/* --username $username --password $password
+  depends_on:
+  - Test Python 3.9
+  - Test Python 3.10
+  - Test Python 3.11
