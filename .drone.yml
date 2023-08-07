@@ -52,6 +52,7 @@ steps:
   - pip install -U pip
   - pip install -r requirements_drone.txt
   # Build and install actag wheel
+  - cargo update
   - maturin build --release
   - pip install target/wheels/*cp39*.whl
   # Run python tests
@@ -77,6 +78,7 @@ steps:
   - pip install -U pip
   - pip install -r requirements_drone.txt
   # Build and install actag wheel
+  - cargo update
   - maturin build --release
   - pip install target/wheels/*cp39*.whl
   # Run python tests
@@ -101,6 +103,7 @@ steps:
   - pip install -U pip
   - pip install -r requirements_drone.txt
   # Build and install actag wheel
+  - cargo update
   - maturin build --release
   - pip install target/wheels/*cp310*.whl
   # Run python tests
@@ -126,6 +129,7 @@ steps:
   - pip install -U pip
   - pip install -r requirements_drone.txt
   # Build and install actag wheel
+  - cargo update
   - maturin build --release
   - pip install target/wheels/*cp310*.whl
   # Run python tests
@@ -150,6 +154,7 @@ steps:
   - pip install -U pip
   - pip install -r requirements_drone.txt
   # Build and install actag wheel
+  - cargo update
   - maturin build --release
   - pip install target/wheels/*cp311*.whl
   # Run python tests
@@ -175,6 +180,7 @@ steps:
   - pip install -U pip
   - pip install -r requirements_drone.txt
   # Build and install actag wheel
+  - cargo update
   - maturin build --release
   - pip install target/wheels/*cp311*.whl
   # Run python tests
