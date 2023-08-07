@@ -11,7 +11,7 @@ import copy
 from .sonar_parameters import SonarParams
 from .tag_parameters import AcTagParams
 
-def decode_tags(img: np.ndarray, 
+def decode_tags(binary_img: np.ndarray, 
                 quads: list[np.ndarray], 
                 sonar_params: SonarParams, 
                 tag_params: AcTagParams,
@@ -20,8 +20,8 @@ def decode_tags(img: np.ndarray,
     '''
     For each quad in the image, try to decode it as an AcTag. Return a list of all of the decoded tags found in the image.
 
-    :param img: The sonar image.
-    :type img: np.ndarray
+    :param binary_img: The binary sonar image, output from the adaptive thresholding.
+    :type binary_img: np.ndarray
     :param quads: A list of quadrilaterals found in the image.
     :type quads: list[np.ndarray]
     :param sonar_params: The parameters of the sonar that took the image.
@@ -37,19 +37,19 @@ def decode_tags(img: np.ndarray,
     decoded_tags = []
     
     # Get a list of all of the range and azimuth values for the image
-    ranges = np.linspace(sonar_params.max_range, sonar_params.min_range, img.shape[0])
-    azimuths = np.linspace(sonar_params.max_azimuth, sonar_params.min_azimuth, img.shape[1])
+    ranges = np.linspace(sonar_params.max_range, sonar_params.min_range, binary_img.shape[0])
+    azimuths = np.linspace(sonar_params.max_azimuth, sonar_params.min_azimuth, binary_img.shape[1])
     
     for quad in quads:
         # Find where the data bits for the tag should be in the sonar image
         data_bit_locations = get_data_bit_locations(quad, tag_params)
 
         # Skip to the next quad if any of the data bit locations are outside (or on the border) of the image
-        if np.any(data_bit_locations < 0) or np.any(data_bit_locations >= img.shape):
+        if np.any(data_bit_locations < 0) or np.any(data_bit_locations >= binary_img.shape):
             continue
 
         # Attempt to decode a tag at the location of the current quadrilateral
-        tags_found = check_quad_for_tag(img, quad, data_bit_locations, tag_params, num_bit_corrections)
+        tags_found = check_quad_for_tag(binary_img, quad, data_bit_locations, tag_params, num_bit_corrections)
 
         if len(tags_found) > 0:
             for tag in tags_found:
@@ -114,7 +114,7 @@ def get_data_bit_locations(quad: np.ndarray, tag_params: AcTagParams) -> np.ndar
     return data_bit_sonar_img_coords
 
 # TODO: Clean up this function
-def check_quad_for_tag(img: np.ndarray, 
+def check_quad_for_tag(binary_img: np.ndarray, 
                        quad_corners: np.ndarray,
                        data_bit_locations: np.ndarray, 
                        tag_params: AcTagParams, 
@@ -123,8 +123,8 @@ def check_quad_for_tag(img: np.ndarray,
     '''
     Determine bit values at each of the data bit locations, and if there is a match, return the corresponding tag.
     
-    :param img: The sonar image to search for tags in.
-    :type img: np.ndarray
+    :param binary_img: The binary sonar image to search for tags in.
+    :type binary_img: np.ndarray
     :param quad_corners: The corners of the quadrilateral.
     :type quad_corners: np.ndarray
     :param data_bit_locations: The locations of the data bits for the potential tag in the sonar image.
@@ -137,68 +137,14 @@ def check_quad_for_tag(img: np.ndarray,
     :rtype: list[list]
     '''
     # Make clones of input values so we don't mutate them
-    quad_corners = copy.deepcopy(quad_corners)
+    # quad_corners = copy.deepcopy(quad_corners)
     data_bit_locations = copy.deepcopy(data_bit_locations)
     
-    # Get the image shape
-    rows, cols = img.shape
-
-    # Find distances between each pair of data bits
-    distances = []
-    for i in range(0, len(data_bit_locations)):
-        if i < (len(data_bit_locations) - 1):
-            r_dist = data_bit_locations[i][0] - data_bit_locations[i+1][0]
-            c_dist = data_bit_locations[i][1] - data_bit_locations[i+1][1] 
-        else:
-            r_dist = data_bit_locations[i][0] - data_bit_locations[0][0]
-            c_dist = data_bit_locations[i][1] - data_bit_locations[0][1]
-        distances.append(np.sqrt(r_dist**2 + c_dist**2))
-    
-    # Find radii of neighboorhood for each data bit
-    radii = []
-    for i in range(0, len(distances)):
-        if i == 0:
-            radii.append(int(np.floor((distances[len(distances) - 1] + distances[i]) / 8)))
-        else:
-            radii.append(int(np.floor((distances[i-1] + distances[i]) / 8)))
-    
-    # Calculate the average mean value of each pixel considered part of a data bit
-    total_value = 0
-    total_pixel_count = 0
-    for i in range(0, len(data_bit_locations)):
-        # For each pixel in the data bit neighborhood
-        for r in range(data_bit_locations[i][0] - radii[i], data_bit_locations[i][0] + radii[i] + 1):
-            for c in range(data_bit_locations[i][1] - radii[i], data_bit_locations[i][1] + radii[i] + 1):
-                # If the pixel is in the image
-                if r >= 0 and r < rows and c >= 0 and c < cols:
-                    # Add the pixel value to the mean value
-                    total_value += img[r, c]
-                    total_pixel_count += 1
-    average_mean = total_value / total_pixel_count
-
-    # Calculate the average mean value of each data bit and determine if it is a 1 or a 0
+    # Extract the data bits from the binary image    
     decoded_data_bits = []
     for i in range(0, len(data_bit_locations)):
-        total_value_bit = 0
-        total_pixel_count_bit = 0
-        
-        # For each pixel in the data bit neighborhood
-        for r in range(data_bit_locations[i][0] - radii[i], data_bit_locations[i][0] + radii[i] + 1):
-            for c in range(data_bit_locations[i][1] - radii[i], data_bit_locations[i][1] + radii[i] + 1):
-                # If the pixel is in the image
-                if r >= 0 and r < rows and c >= 0 and c < cols:
-                    # Add the pixel value to the mean value
-                    total_value_bit += img[r, c]
-                    total_pixel_count_bit += 1
-        
-        # Get Average data bit mean
-        average_mean_bit = total_value_bit / total_pixel_count_bit
-
-        # Assign it a 1 or a 0 based on the average mean value
-        if average_mean_bit > average_mean:
-            decoded_data_bits.append(1)
-        else:
-            decoded_data_bits.append(0)
+        r, c = data_bit_locations[i]
+        decoded_data_bits.append(int(binary_img[r, c]))
 
     # Compare decoded data bits to the tags in the family
     # TODO: This is written in such a way that it will handle if multiple tags are detected around the single quad passed in, which should be impossible due to the hamming distances and limitations there, so this can be simplified
