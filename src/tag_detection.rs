@@ -134,81 +134,10 @@ pub fn get_data_bit_locations(quad: Vec<(i64, i64)>, data_bits: u64) -> Vec<(u64
 /// 
 pub fn check_quad_for_tag(img: &Vec<Vec<i32>>, mut corner_points: Vec<(i64, i64)>, data_bit_cords: &Vec<(u64, u64)>,
                   tags_in_family: &Vec<Vec<i32>>, bit_corrections_allowed: u64) -> Vec<Vec<u64>> {
-
-    // Get rows and columns
-    let rows = img.len();
-    let cols = img[0].len();
-
-    // Find distances between each pair of data bits
-    let mut distances = Vec::new();
-    let mut r_dist: i64;
-    let mut c_dist: i64;
-    for i in 0..(data_bit_cords.len()) {
-        if i < (data_bit_cords.len() - 1) {
-            r_dist = (data_bit_cords[i].0 as i64) - (data_bit_cords[i+1].0 as i64);
-            c_dist = (data_bit_cords[i].1 as i64) - (data_bit_cords[i+1].1 as i64);
-        } else {
-            r_dist = (data_bit_cords[i].0 as i64) - (data_bit_cords[0].0 as i64);
-            c_dist = (data_bit_cords[i].1 as i64) - (data_bit_cords[0].1 as i64);
-        }
-        distances.push(((r_dist.pow(2) + c_dist.pow(2)) as f64).sqrt());
-    }
-    
-    // Find radii of neighboorhood for each data bit
-    let mut radii = Vec::new();
-    for i in 0..(distances.len()) {
-        if i == 0 {
-            radii.push(((distances[distances.len() - 1] + distances[i]) / 8.0).floor() as u64);
-        } else {
-            radii.push(((distances[i-1] + distances[i]) / 8.0).floor() as u64);
-        }
-    }
-    
-    // Calculate the average mean value of each pixel considered part of a data bit
-    let mut total_value = 0;
-    let mut total_pixel_count = 0;
-    for i in 0..(data_bit_cords.len()) {
-        // For each pixel in the data bit neighborhood
-        for r in ((data_bit_cords[i].0 as i64) - (radii[i] as i64))..((data_bit_cords[i].0 as i64) + (radii[i] as i64) + 1) {
-            for c in ((data_bit_cords[i].1 as i64) - (radii[i] as i64))..((data_bit_cords[i].1 as i64) + (radii[i] as i64) + 1) {
-                // If the pixel is in the image
-                if r < (rows as i64) && r >= 0 && c < (cols as i64) && c >= 0{
-                    // Add the pixel value to the mean value
-                    total_value += img[r as usize][c as usize];
-                    total_pixel_count += 1;
-                }
-            }
-        }
-    }
-    let average_mean = (total_value as f64) / (total_pixel_count as f64);
-
-    // Calculate the average mean value of each data bit and determine if it is a 1 or a 0
+    // Extract the data bits from the binary image 
     let mut decoded_data_bits = Vec::new();
-    for i in 0..(data_bit_cords.len()) {
-        let mut total_value_bit = 0;
-        let mut total_pixel_count_bit = 0;
-
-        // For each pixel in the data bit neighborhood
-        for r in (data_bit_cords[i].0 as i64- radii[i] as i64)..(data_bit_cords[i].0 as i64 + radii[i] as i64 + 1) {
-            for c in (data_bit_cords[i].1 as i64 - radii[i] as i64)..(data_bit_cords[i].1 as i64 + radii[i] as i64 + 1) {
-                // If the pixel is in the image
-                if r < (rows as i64) && r >= 0 && c < (cols as i64) && c >= 0 {
-                    // Add the pixel value to the mean value
-                    total_value_bit += img[r as usize][c as usize];
-                    total_pixel_count_bit += 1;
-                }
-            }
-        }
-        
-        // Get Average data bit mean
-        let average_mean_bit = (total_value_bit as f64) / (total_pixel_count_bit as f64);
-
-        // Assign it a 1 or a 0 based on the average mean value
-        if average_mean_bit > average_mean {
-            decoded_data_bits.push(1);
-        } else {
-            decoded_data_bits.push(0);
-        }
+    for &(r, c) in data_bit_cords {
+        decoded_data_bits.push(img[r as usize][c as usize]);
     }
     
     // Compare decoded data bits to the tags in the family
@@ -290,7 +219,7 @@ pub fn check_quad_for_tag_python_wrap(img: Vec<Vec<i32>>, corner_points: Vec<(i6
 /// Takes a filtered image and list of quads, and returns all
 /// of the successfully decoded tags.
 ///
-/// Arguments: filtered_img - the filtered image to decode the potential tag from
+/// Arguments: binary_img - the binary image to decode the potential tag from
 ///            quads - each of the quads (with their four corner points) which will be 
 ///                    potentially decoded as tags
 ///            tags_in_family - all of the tag in the family (as their data bits), including
@@ -307,7 +236,7 @@ pub fn check_quad_for_tag_python_wrap(img: Vec<Vec<i32>>, corner_points: Vec<(i6
 ///                          first point, followed by the column value of the first point, and then
 ///                          followed by the second, third and fourth points in the same way.
 /// '''
-pub fn tag_detection(filtered_img: &Vec<Vec<i32>>, quads: Vec<Vec<(i64, i64)>>, 
+pub fn tag_detection(binary_img: &Vec<Vec<i32>>, quads: Vec<Vec<(i64, i64)>>, 
                      tags_in_family: &Vec<Vec<i32>>, bit_corrections_allowed: u64,
                      data_bits: u64) -> Vec<Vec<u64>> {
 
@@ -320,7 +249,7 @@ pub fn tag_detection(filtered_img: &Vec<Vec<i32>>, quads: Vec<Vec<(i64, i64)>>,
         let cds = get_data_bit_locations(quad, data_bits);
         
         // Check if the quad contains a tag
-        let mut tags_detected = check_quad_for_tag(filtered_img, quad_c, &cds, tags_in_family, bit_corrections_allowed);
+        let mut tags_detected = check_quad_for_tag(binary_img, quad_c, &cds, tags_in_family, bit_corrections_allowed);
         
         if tags_detected.len() > 0 {
             decoded_tags.append(& mut tags_detected);
@@ -389,8 +318,8 @@ pub fn convert_tag_detections_to_range_azi_locations(detected_tags: Vec<Vec<u64>
 
 /// Rust equivalent of :func:`actag.tag_decoding.decode_tags`.
 ///
-/// :param filtered_img: The filtered sonar image.
-/// :type filtered_img: Vec<Vec<i32>>
+/// :param binary_img: The binary sonar image.
+/// :type binary_img: Vec<Vec<i32>>
 /// :param quads: A list of quadrilaterals found in the image.
 /// :type quads: Vec<Vec<(i64, i64)>>
 /// :param min_range: The minimum range of the sonar.
@@ -410,7 +339,7 @@ pub fn convert_tag_detections_to_range_azi_locations(detected_tags: Vec<Vec<u64>
 /// :rtype: Vec<Vec<i32>>
 /// 
 #[pyfunction]
-pub fn decode_tags(filtered_img: Vec<Vec<i32>>, quads: Vec<Vec<(i64, i64)>>, min_range: f64, 
+pub fn decode_tags(binary_img: Vec<Vec<i32>>, quads: Vec<Vec<(i64, i64)>>, min_range: f64, 
                    max_range: f64, horizontal_aperture: f64, tag_family: String, tags_in_family: Vec<Vec<i32>>, 
                    bit_corrections_allowed: u64) -> Vec<Vec<f64>> {   
 
@@ -440,6 +369,6 @@ pub fn decode_tags(filtered_img: Vec<Vec<i32>>, quads: Vec<Vec<(i64, i64)>>, min
     } 
 
     // Run the tag detection algorithm
-    let tags_detected = tag_detection(&filtered_img, quads, &tags_in_family, bit_corrections_allowed, num_data_bits);
-    convert_tag_detections_to_range_azi_locations(tags_detected, (filtered_img.len() as i64, filtered_img[0].len() as i64), min_range, max_range, horizontal_aperture)
+    let tags_detected = tag_detection(&binary_img, quads, &tags_in_family, bit_corrections_allowed, num_data_bits);
+    convert_tag_detections_to_range_azi_locations(tags_detected, (binary_img.len() as i64, binary_img[0].len() as i64), min_range, max_range, horizontal_aperture)
 }

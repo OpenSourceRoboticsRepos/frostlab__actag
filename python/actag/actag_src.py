@@ -166,7 +166,7 @@ class AcTag:
                                     self.quads_parallel_threshold,
                                     self.quads_use_same_random_vals,
                                     self.quads_starting_roll_val)
-        detected_tags = decode_tags(filtered_img, 
+        detected_tags = decode_tags(binarized_img, 
                                     quad_list, 
                                     self.sonar_parameters, 
                                     self.actag_parameters,
@@ -211,7 +211,7 @@ class AcTag:
                                     self.quads_parallel_threshold,
                                     self.quads_use_same_random_vals,
                                     self.quads_starting_roll_val)
-        detected_tags = rust_impl.decode_tags(filtered_img, 
+        detected_tags = rust_impl.decode_tags(binarized_img, 
                                     quad_list, 
                                     self.sonar_parameters.min_range,
                                     self.sonar_parameters.max_range,
