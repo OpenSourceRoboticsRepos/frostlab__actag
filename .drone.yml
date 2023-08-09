@@ -62,7 +62,7 @@ steps:
   - yum update -y && yum install -y python39
   # Install Pip
   - curl https://bootstrap.pypa.io/get-pip.py >> get-pip.py
-  - python get-pip.py
+  - python3 get-pip.py
   # Install Rust
   - curl --proto '=https' --tlsv1.2 https://sh.rustup.rs -sSf --verbose | sh -s -- -y
   - . "$HOME/.cargo/env"
@@ -76,7 +76,7 @@ steps:
   - maturin build --release --compatibility manylinux_2_31 # Specify specific linux version so it builds properly
   - pip install target/wheels/*cp39*.whl
   # Run python tests
-  - python tests/test_cases.py
+  - python3 tests/test_cases.py
   depends_on:
   - Test Tag Family Generation
 
