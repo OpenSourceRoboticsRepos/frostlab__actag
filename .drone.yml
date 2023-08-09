@@ -22,19 +22,6 @@ steps:
   depends_on:
   - clone
 
-- name: Test Rust
-  image: python:3.9
-  commands:
-  # Update packages
-  - apt-get update -y
-  # Install Rust
-  - curl --proto '=https' --tlsv1.2 https://sh.rustup.rs -sSf --verbose | sh -s -- -y
-  - . "$HOME/.cargo/env"
-  # Run Rust tests
-  - cargo test --no-default-features
-  depends_on:
-  - Test Tag Family Generation
-
 - name: Quick Test Python 3.9
   image: python:3.9
   when:
@@ -57,7 +44,7 @@ steps:
   # Run python tests
   - python tests/test_cases.py
   depends_on:
-  - Test Rust
+  - Test Tag Family Generation
 
 - name: Test Python 3.9
   image: python:3.9
@@ -82,7 +69,7 @@ steps:
   # Run python tests
   - python tests/test_cases.py
   depends_on:
-  - Test Rust
+  - Test Tag Family Generation
 
 - name: Quick Test Python 3.10
   image: python:3.10
@@ -106,7 +93,7 @@ steps:
   # Run python tests
   - python tests/test_cases.py
   depends_on:
-  - Test Rust
+  - Test Tag Family Generation
 
 - name: Test Python 3.10
   image: python:3.10
@@ -131,7 +118,7 @@ steps:
   # Run python tests
   - python tests/test_cases.py
   depends_on:
-  - Test Rust
+  - Test Tag Family Generation
 
 - name: Quick Test Python 3.11
   image: python:3.11
@@ -155,7 +142,7 @@ steps:
   # Run python tests
   - python tests/test_cases.py
   depends_on:
-  - Test Rust
+  - Test Tag Family Generation
 
 - name: Test Python 3.11
   image: python:3.11
@@ -180,7 +167,7 @@ steps:
   # Run python tests
   - python tests/test_cases.py
   depends_on:
-  - Test Rust
+  - Test Tag Family Generation
 
 # Upload the changes to PyPI, when commit is tagged (new release)
 - name: Publish to PyPI

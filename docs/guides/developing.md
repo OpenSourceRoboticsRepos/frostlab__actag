@@ -45,8 +45,6 @@ Remember to set this value back to ```True``` if you want to test any Rust modif
 
 #### Test Cases
 
-There are multiple test cases that can be useful while developing AcTag's detection algorithm.
-
 If you decide that you want to develop first in Python and then replicate your changes in Rust, there is a helpful file that can be used to guarantee identical output between the two versions. [test_cases.py](https://bitbucket.org/frostlab/actag/src/master/tests/test_cases.py) runs multiple tests cases that matches up the output between the Python and Rust functions. If you make any modifications to both the Rust and Python versions of a function, you can run this file to make sure that their outputs are still identical. *NOTE: One of the unit tests, ```test_get_tags_in_family()```, compares the returns of the {meth}`AcTagParams.get_tags_in_family <actag.tag_parameters.AcTagParams.get_tags_in_family>` function to pre-determined values in the [test_data](https://bitbucket.org/frostlab/actag/src/master/tests/test_data/) folder. This test will fail by default if you make any changes to that function.*
 
 You can run the [test_cases.py](https://bitbucket.org/frostlab/actag/src/master/tests/test_cases.py) file by running the following command in the root directory of the [actag](https://bitbucket.org/frostlab/actag/src/master/) repository, after [rebuilding](#rebuilding) the library:
@@ -55,13 +53,13 @@ You can run the [test_cases.py](https://bitbucket.org/frostlab/actag/src/master/
 python tests/test_cases.py
 ```
 
-If you are simply trying to further optimize the rust code, the [test_filters.rs](https://bitbucket.org/frostlab/actag/src/master/tests/test_filters.rs), [test_quad_fitting.rs](https://bitbucket.org/frostlab/actag/src/master/tests/test_quad_fitting.rs), and [test_tag_detection.rs](https://bitbucket.org/frostlab/actag/src/master/tests/test_tag_detection.rs) files contain simple test cases that compares Rust functions to pre-determined values. Therefore, they could be useful for verifying that functionality hasn't changed.
-
-To run the Rust test cases, run the following command in the root directory of the [actag](https://bitbucket.org/frostlab/actag/src/master/) repository. It is not necessary to [rebuild](#rebuilding) the library before running these tests, as the ```cargo test``` command builds the Rust code automatically:
+If you want to write test cases for just the Rust code, you can place your ```rs``` test files in the [tests](https://bitbucket.org/frostlab/actag/src/develop/tests/) folder, and then run the following command in the root directory of the [actag](https://bitbucket.org/frostlab/actag/src/master/) repository:
 
 ```bash
 cargo test --no-default-features
 ```
+
+NOTE: It is not necessary to [rebuild](#rebuilding) the library before running these tests, as the ```cargo test``` command builds the Rust code automatically.
 
 ### Generation
 
