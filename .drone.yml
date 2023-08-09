@@ -50,7 +50,7 @@ steps:
   - Test Tag Family Generation
 
 - name: Test Python 3.9
-  image: python:3.9
+  image: quay.io/pypa/manylinux_2_28_x86_64
   when:
     branch:
     - develop
@@ -59,7 +59,10 @@ steps:
     RUN_EXTENSIVE_TESTS: "True"
   commands:
   # Update packages
-  - apt-get update && apt-get install libgl1 -y
+  - apt-get update && apt-get install libgl1 software-properties-common -y
+  # Install Python 3.9
+  - add-apt-repository ppa:deadsnakes/ppa
+  - apt install python3.9
   # Install Rust
   - curl --proto '=https' --tlsv1.2 https://sh.rustup.rs -sSf --verbose | sh -s -- -y
   - . "$HOME/.cargo/env"
