@@ -59,7 +59,7 @@ steps:
     RUN_EXTENSIVE_TESTS: "True"
   commands:
   # Update packages & install Python 3.9
-  - yum update -y && yum install -y libgl1 curl python39
+  - yum update -y && yum install -y python39
   # Install Rust
   - curl --proto '=https' --tlsv1.2 https://sh.rustup.rs -sSf --verbose | sh -s -- -y
   - . "$HOME/.cargo/env"
