@@ -59,7 +59,7 @@ steps:
     RUN_EXTENSIVE_TESTS: "True"
   commands:
   # Update packages & install Python 3.9
-  - yum update -y && yum install -y python39 pip
+  - yum update -y && yum install -y python39
   # Install Pip
   - curl https://bootstrap.pypa.io/get-pip.py >> get-pip.py
   - python get-pip.py
