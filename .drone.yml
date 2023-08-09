@@ -58,11 +58,8 @@ steps:
   environment:
     RUN_EXTENSIVE_TESTS: "True"
   commands:
-  # Update packages
-  - apt-get update && apt-get install libgl1 software-properties-common -y
-  # Install Python 3.9
-  - add-apt-repository ppa:deadsnakes/ppa
-  - apt install python3.9
+  # Update packages & install Python 3.9
+  - yum update && yum install libgl1 curl python39 -y
   # Install Rust
   - curl --proto '=https' --tlsv1.2 https://sh.rustup.rs -sSf --verbose | sh -s -- -y
   - . "$HOME/.cargo/env"
