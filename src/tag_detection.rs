@@ -119,8 +119,8 @@ pub fn get_data_bit_locations(quad: Vec<(i64, i64)>, data_bits: u64) -> Vec<(u64
 
 /// Rust equivalent of :func:`actag.tag_decoding.check_quad_for_tag`.
 ///
-/// :param img: The sonar image to search for tags in.
-/// :type img: &Vec<Vec<i32>>
+/// :param binary_img: The binarized sonar image to search for tags in.
+/// :type binary_img: &Vec<Vec<i32>>
 /// :param corner_points: The corners of the quadrilateral.
 /// :type corner_points: mut Vec<(i64, i64)>
 /// :param data_bit_cords: The locations of the data bits for the potential tag in the sonar image.
@@ -132,12 +132,22 @@ pub fn get_data_bit_locations(quad: Vec<(i64, i64)>, data_bits: u64) -> Vec<(u64
 /// :return: A vector of any tags that were found in this quad. Each tag is a vector, with the first element being the tag_id, followed by the row value of the first point, followed by the column value of the first point, and then followed by the second, third and fourth points in the same way.
 /// :rtype: Vec<Vec<u64>>
 /// 
-pub fn check_quad_for_tag(img: &Vec<Vec<i32>>, mut corner_points: Vec<(i64, i64)>, data_bit_cords: &Vec<(u64, u64)>,
+pub fn check_quad_for_tag(binary_img: &Vec<Vec<i32>>, mut corner_points: Vec<(i64, i64)>, data_bit_cords: &Vec<(u64, u64)>,
                   tags_in_family: &Vec<Vec<i32>>, bit_corrections_allowed: u64) -> Vec<Vec<u64>> {
+
+    // Get height and width of binary image
+    let img_height: u64 = binary_img.len() as u64;
+    let img_width: u64 = binary_img[0].len() as u64;
+
     // Extract the data bits from the binary image 
     let mut decoded_data_bits = Vec::new();
     for &(r, c) in data_bit_cords {
-        decoded_data_bits.push(img[r as usize][c as usize]);
+        if r >= img_height || c >= img_width {
+            // Data bit out of bounds, so tag partially obscured
+            // Therefore, we can't decode this tag
+            return Vec::new();
+        }
+        decoded_data_bits.push(binary_img[r as usize][c as usize]);
     }
     
     // Compare decoded data bits to the tags in the family
@@ -196,8 +206,8 @@ pub fn check_quad_for_tag(img: &Vec<Vec<i32>>, mut corner_points: Vec<(i64, i64)
 /// Rust equivalent of :func:`actag.tag_decoding.check_quad_for_tag`. Note that this function does 
 /// not return the range and azimuth values of the tag corners, as the Python version does.
 ///
-/// :param img: The sonar image to search for tags in.
-/// :type img: Vec<Vec<i32>>
+/// :param binary_img: The binarized sonar image to search for tags in.
+/// :type binary_img: Vec<Vec<i32>>
 /// :param corner_points: The corners of the quadrilateral.
 /// :type corner_points: Vec<(i64, i64)>
 /// :param data_bit_cords: The locations of the data bits for the potential tag in the sonar image.
@@ -210,9 +220,9 @@ pub fn check_quad_for_tag(img: &Vec<Vec<i32>>, mut corner_points: Vec<(i64, i64)
 /// :rtype: Vec<Vec<u64>>
 /// 
 #[pyfunction]
-pub fn check_quad_for_tag_python_wrap(img: Vec<Vec<i32>>, corner_points: Vec<(i64, i64)>, data_bit_cords: Vec<(u64, u64)>,
+pub fn check_quad_for_tag_python_wrap(binary_img: Vec<Vec<i32>>, corner_points: Vec<(i64, i64)>, data_bit_cords: Vec<(u64, u64)>,
                   tags_in_family: Vec<Vec<i32>>, bit_corrections_allowed: u64) -> Vec<Vec<u64>> {
-    check_quad_for_tag(&img, corner_points, &data_bit_cords, &tags_in_family, bit_corrections_allowed)
+    check_quad_for_tag(&binary_img, corner_points, &data_bit_cords, &tags_in_family, bit_corrections_allowed)
 }
 
 /// '''

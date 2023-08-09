@@ -498,6 +498,7 @@ class TestAcTagAlgorithm(unittest.TestCase):
     def test_check_quad_for_tag(self):
         # Get the filtered image
         realImgFilt = actag_rust.median_filter_multithread(self.realImg, 4, None)
+        realImgThreshold = actag_rust.adaptive_threshold_multithread(realImgFilt, 8, 1)
 
         # Make the tag params
         family_name = "AcTag24h10"
@@ -535,9 +536,9 @@ class TestAcTagAlgorithm(unittest.TestCase):
                     data_bits.append((temp_nums[i], temp_nums[i + 1]))
 
                 # Get the Python and Rust results
-                python_results = check_quad_for_tag(np.array(realImgFilt), quad, data_bits, 
+                python_results = check_quad_for_tag(np.array(realImgThreshold), quad, data_bits, 
                                                     tag_params, num_of_bit_corrections)
-                rust_results = actag_rust.check_quad_for_tag_python_wrap(realImgFilt, quad, data_bits, 
+                rust_results = actag_rust.check_quad_for_tag_python_wrap(realImgThreshold, quad, data_bits, 
                                                    tag_params.tags_in_family, num_of_bit_corrections)
                 
                 # Make sure they match
@@ -583,8 +584,8 @@ class TestAcTagAlgorithm(unittest.TestCase):
                                            None, 0.1, 2.5, 0.85, 0.8, 0.9, True, 123456)
 
             # Get the Python & Rust results
-            rust_results = actag_rust.decode_tags(realImgFilt, realQuads, min_range, max_range, horizontal_aperature, tag_family_name, tag_params.tags_in_family, bits_to_correct)
-            python_results = decode_tags(np.array(realImgFilt), np.array(realQuads), sonar_params, tag_params, bits_to_correct)
+            rust_results = actag_rust.decode_tags(realImgThreshold, realQuads, min_range, max_range, horizontal_aperature, tag_family_name, tag_params.tags_in_family, bits_to_correct)
+            python_results = decode_tags(np.array(realImgThreshold), np.array(realQuads), sonar_params, tag_params, bits_to_correct)
 
             # Make sure the results match
             self.helper_assert_decoded_tags_equal(python_results, rust_results)

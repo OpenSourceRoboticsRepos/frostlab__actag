@@ -315,7 +315,7 @@ class AcTag:
         ax5.set_title("Detected Quads")
         add_quads_to_axis(ax5, quad_list)
         add_sample_locations_to_axis(ax5, quad_list, self.actag_parameters, sonar_img.shape)
-        detected_tags = decode_tags(filtered_img, 
+        detected_tags = decode_tags(binarized_img, 
                                     quad_list, 
                                     self.sonar_parameters, 
                                     self.actag_parameters,

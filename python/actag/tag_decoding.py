@@ -139,11 +139,18 @@ def check_quad_for_tag(binary_img: np.ndarray,
     # Make clones of input values so we don't mutate them
     # quad_corners = copy.deepcopy(quad_corners)
     data_bit_locations = copy.deepcopy(data_bit_locations)
+
+    # Get height and width of binary image
+    img_height, img_width = binary_img.shape
     
     # Extract the data bits from the binary image    
     decoded_data_bits = []
     for i in range(0, len(data_bit_locations)):
         r, c = data_bit_locations[i]
+        if r >= img_height or r < 0 or c >= img_width or c < 0:
+            # Data bit out of bounds, so tag partially obscured
+            # Therefore, we can't decode this tag
+            return []
         decoded_data_bits.append(int(binary_img[r, c]))
 
     # Compare decoded data bits to the tags in the family
