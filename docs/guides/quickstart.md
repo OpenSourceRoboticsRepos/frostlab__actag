@@ -5,7 +5,7 @@
 ## Installation
 
 First, install the following dependencies if you do not already have them:
-- [Python 3.9 or higher](https://www.python.org/downloads/)
+- [Python 3.10 or higher](https://www.python.org/downloads/)
 - [pip](https://pip.pypa.io/en/stable/getting-started/)
 
 Run the following command to download the latest version of [AcTag](https://bitbucket.org/frostlab/actag/src/master/):
