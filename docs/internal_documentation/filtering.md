@@ -17,11 +17,3 @@
 ```{eval-rst}
 .. autofunction:: actag.rust_impl.median_filter_multithread
 ```
-
-```{eval-rst}
-.. autofunction:: actag.rust_impl.bilateral_filter
-```
-
-```{eval-rst}
-.. autofunction:: actag.rust_impl.bilateral_filter_multithread
-```

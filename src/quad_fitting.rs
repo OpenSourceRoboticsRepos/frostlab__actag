@@ -3,7 +3,7 @@ use ndarray;
 use randomkit::{Rng, Sample}; // randomkit is approximately equivalent to Numpy's numpy.random module
 use randomkit::dist::Uniform;
 use nalgebra::{self as na, OMatrix, OVector, U2};
-use pyo3::exceptions::{PyValueError};
+use pyo3::exceptions::PyValueError;
 use rug::float::Round;
 use rug::Float;
 

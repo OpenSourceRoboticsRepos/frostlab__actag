@@ -11,7 +11,7 @@ name = "actag"
 version = "0.1.0"
 description = "AcTag: Opti-Acoustic Fiducial Markers for Underwater Localization and Mapping"
 license = "BSD-2-Clause"
-requires-python = ">=3.9"
+requires-python = ">=3.10"
 dependencies = [
     "opencv-python",
     "matplotlib",

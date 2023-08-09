@@ -1,45 +1,8 @@
-use std::{ops::Mul};
+use std::ops::Mul;
 use nalgebra::{linalg::SVD, matrix, Matrix3xX};
 use rug::float::Round;
 use rug::Float;
 use pyo3::prelude::*;
-
-/// '''
-/// Takes a char value and returns the a vector with the corresponding
-/// binary values.
-/// 
-/// Arguments: c - the char to convert to binary
-///
-/// Returns: Vec<i32> - a vector containing the four binary values that
-///                     correspond to the char (in big-endian order)
-/// '''
-// fn to_binary(c: char) -> Vec<i32> {
-//     match c {
-//         '0' => vec![0, 0, 0, 0],
-//         '1' => vec![0, 0, 0, 1],
-//         '2' => vec![0, 0, 1, 0],
-//         '3' => vec![0, 0, 1, 1],
-//         '4' => vec![0, 1, 0, 0],
-//         '5' => vec![0, 1, 0, 1],
-//         '6' => vec![0, 1, 1, 0],
-//         '7' => vec![0, 1, 1, 1],
-//         '8' => vec![1, 0, 0, 0],
-//         '9' => vec![1, 0, 0, 1],
-//         'a' => vec![1, 0, 1, 0],
-//         'b' => vec![1, 0, 1, 1],
-//         'c' => vec![1, 1, 0, 0],
-//         'd' => vec![1, 1, 0, 1],
-//         'e' => vec![1, 1, 1, 0],
-//         'f' => vec![1, 1, 1, 1],
-//         'A' => vec![1, 0, 1, 0],
-//         'B' => vec![1, 0, 1, 1],
-//         'C' => vec![1, 1, 0, 0],
-//         'D' => vec![1, 1, 0, 1],
-//         'E' => vec![1, 1, 1, 0],
-//         'F' => vec![1, 1, 1, 1],
-//          _  => vec![],
-//     }
-// }
 
 /// Rust equivalent of :func:`actag.tag_decoding.get_data_bit_locations`.
 /// 

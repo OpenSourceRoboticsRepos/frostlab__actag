@@ -6,23 +6,6 @@ pub mod filters;
 pub mod contours;
 pub mod quad_fitting;
 pub mod tag_detection;
-pub mod tag_parameters;
-
-#[pyclass]
-struct SonarData {
-    #[pyo3(get, set)]
-    data: Vec<Vec<i32>>
-}
-
-#[pymethods]
-impl SonarData {
-    #[new]
-    fn new(data: Vec<Vec<i32>>) -> Self {
-        SonarData {
-            data
-        }
-    }
-}
 
 // Convenience function to convert from a vector of vectors to a ndarray
 fn vec_tup_to_arr2_f32(vec: Vec<(f64, f64)>) -> ndarray::Array2<f64> {
@@ -43,19 +26,6 @@ fn vec_tup_to_arr2_f32_ref(vec: &Vec<(f64, f64)>) -> ndarray::Array2<f64> {
     }
     arr
 }
-
-// // Convenience function to convert from a ndarray to a vector of vectors
-// fn arr2_to_vec2_f32(arr: Array2<f32>) -> Vec<Vec<f32>> {
-//     let mut vec = Vec::new();
-//     for i in 0..arr.shape()[0] {
-//         let mut row = Vec::new();
-//         for j in 0..arr.shape()[1] {
-//             row.push(arr[[i, j]]);
-//         }
-//         vec.push(row);
-//     }
-//     vec
-// }
 
 // Convenience function to convert from a vector of vectors to a ndarray
 pub fn vec2_to_arr2_i32(vec: Vec<Vec<i32>>) -> Array2<i32> {
@@ -139,63 +109,15 @@ pub fn flood_fill(mut image: Vec<Vec<i32>>, sr: i32, sc: i32, new_val: i32) -> V
     image
 }
 
-// Convert a chain path into a vector of points
-// fn chain_path_to_vec(row_init: i32, col_init: i32, chain_path: Vec<i32>) -> Vec<(f32, f32)> {
-//     let mut coords = vec![];
-//     let mut r = row_init;
-//     let mut c = col_init;
-//     coords.push((r as f32, c as f32));
-//     // Decode path into coordinates
-//     for i in chain_path {
-//         match i {
-//             0 => c += 1,
-//             1 => {r -= 1; c += 1},
-//             2 => r -= 1,
-//             3 => {r -= 1; c -= 1},
-//             4 => c -= 1,
-//             5 => {r += 1; c -= 1},
-//             6 => r += 1,
-//             7 => {r += 1; c += 1}
-//             _ => panic!("Invalid chain path")
-//         }
-//         coords.push((r as f32, c as f32));
-//     };
-//     coords
-// }
-
-// #[pyfunction]
-// pub fn approx_poly(x: i32, y: i32, path: Vec<i32>, epsilon: f32) -> Vec<(i32, i32)> {
-//     use geo::geometry::LineString;
-//     use geo::algorithm::Simplify;
-
-//     let path_idxs = chain_path_to_vec(x, y, path);
-//     let path_linestring = LineString::from(path_idxs);
-//     let simplified_linestring = path_linestring.simplify(&epsilon);
-//     let simplified_coords = simplified_linestring.into_inner();
-//     let mut output_vec = vec![];
-//     for coord in simplified_coords {
-//         let (x, y) = coord.x_y();
-//         let (x, y) = (x as i32, y as i32);
-//         output_vec.push((x, y));
-//     }
-//     output_vec
-// }
-
 /// A Python module implemented in Rust.
 #[pymodule]
 #[pyo3(name = "rust_impl")]
 fn actag_optimized_functions(_py: Python, m: &PyModule) -> PyResult<()> {
-    // Add the SonarData and AcTag classes
-    // m.add_class::<SonarData>()?;
-    // m.add_class::<AcTag>()?;
-
     // Add functions from filters module
     m.add_function(wrap_pyfunction!(filters::median_filter, m)?)?;
     m.add_function(wrap_pyfunction!(filters::median_filter_multithread, m)?)?;
     m.add_function(wrap_pyfunction!(filters::adaptive_threshold, m)?)?;
     m.add_function(wrap_pyfunction!(filters::adaptive_threshold_multithread, m)?)?;
-    m.add_function(wrap_pyfunction!(filters::bilateral_filter, m)?)?;
-    m.add_function(wrap_pyfunction!(filters::bilateral_filter_multithread, m)?)?;
 
     // Add functions from the contours module
     m.add_function(wrap_pyfunction!(contours::get_contours, m)?)?;

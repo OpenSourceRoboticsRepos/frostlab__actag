@@ -1,5 +1,5 @@
 use criterion::{criterion_group, criterion_main, Criterion};
-use rust_impl::filters::{median_filter_multithread, adaptive_threshold_multithread, bilateral_filter_multithread};
+use rust_impl::filters::{median_filter_multithread, adaptive_threshold_multithread};
 
 
 pub fn criterion_benchmark(c: &mut Criterion) {
@@ -31,9 +31,6 @@ pub fn criterion_benchmark(c: &mut Criterion) {
     c.bench_function("Adaptive Threshold Multithread - R: 70, O: 1.0", |b| 
                         b.iter(|| adaptive_threshold_multithread(vec_test.to_owned(), 
                         70, 1.0, None)));
-    c.bench_function("Bilaterial Filter Multithread - B: 50, S: 50, R: 70", |b| 
-                        b.iter(|| bilateral_filter_multithread(vec_test.to_owned(), 
-                        50, 50, 70, None)));
 }
 
 criterion_group!(benches, criterion_benchmark);
