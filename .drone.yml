@@ -22,69 +22,69 @@ steps:
   depends_on:
   - clone
 
-- name: Quick Test Python 3.9
-  image: python:3.9
-  when:
-    branch:
-      exclude:
-      - develop
-      - master
-  commands:
-  # Update packages
-  - apt-get update && apt-get install libgl1 -y
-  # Install Rust
-  - curl --proto '=https' --tlsv1.2 https://sh.rustup.rs -sSf --verbose | sh -s -- -y
-  - . "$HOME/.cargo/env"
-  # Update pip and install necessary dependencies
-  - pip install -U pip
-  - pip install -r requirements_drone.txt
-  # Check what pip wheels can be installed 
-  - pip debug --verbose
-  # Build and install actag wheel
-  - cargo update
-  - maturin build --release --compatibility manylinux_2_31 # Specify specific linux version so it builds properly
-  - pip install target/wheels/*cp39*.whl
-  # Run python tests
-  - python tests/test_cases.py
-  depends_on:
-  - Test Tag Family Generation
+# - name: Quick Test Python 3.9
+#   image: python:3.9
+#   when:
+#     branch:
+#       exclude:
+#       - develop
+#       - master
+#   commands:
+#   # Update packages
+#   - apt-get update && apt-get install libgl1 -y
+#   # Install Rust
+#   - curl --proto '=https' --tlsv1.2 https://sh.rustup.rs -sSf --verbose | sh -s -- -y
+#   - . "$HOME/.cargo/env"
+#   # Update pip and install necessary dependencies
+#   - pip install -U pip
+#   - pip install -r requirements_drone.txt
+#   # Check what pip wheels can be installed 
+#   - pip debug --verbose
+#   # Build and install actag wheel
+#   - cargo update
+#   - maturin build --release --compatibility manylinux_2_31 # Specify specific linux version so it builds properly
+#   - pip install target/wheels/*cp39*.whl
+#   # Run python tests
+#   - python tests/test_cases.py
+#   depends_on:
+#   - Test Tag Family Generation
 
-- name: Test Python 3.9
-  image: quay.io/pypa/manylinux_2_28_x86_64
-  when:
-    branch:
-    - develop
-    - master
-  environment:
-    RUN_EXTENSIVE_TESTS: "True"
-  commands:
-  # Update packages & install Python 3.9
-  - yum update -y && yum install -y python39
-  # Install Pip
-  - curl https://bootstrap.pypa.io/get-pip.py >> get-pip.py
-  - python3 get-pip.py
-  # Install Rust
-  - curl --proto '=https' --tlsv1.2 https://sh.rustup.rs -sSf --verbose | sh -s -- -y
-  - . "$HOME/.cargo/env"
-  # Update pip and install necessary dependencies
-  - pip install -U pip
-  - pip install -r requirements_drone.txt
-  # Check what pip wheels can be installed 
-  - pip debug --verbose
-  # Get versions
-  - maturin --version
-  - python3 -V
-  - pip -V
-  # See if cargo build works
-  - cargo build
-  # Build and install actag wheel
-  - cargo update
-  - maturin build --release
-  - pip install target/wheels/*cp39*.whl
-  # Run python tests
-  - python3 tests/test_cases.py
-  depends_on:
-  - Test Tag Family Generation
+# - name: Test Python 3.9
+#   image: quay.io/pypa/manylinux_2_28_x86_64
+#   when:
+#     branch:
+#     - develop
+#     - master
+#   environment:
+#     RUN_EXTENSIVE_TESTS: "True"
+#   commands:
+#   # Update packages & install Python 3.9
+#   - yum update -y && yum install -y python39
+#   # Install Pip
+#   - curl https://bootstrap.pypa.io/get-pip.py >> get-pip.py
+#   - python3 get-pip.py
+#   # Install Rust
+#   - curl --proto '=https' --tlsv1.2 https://sh.rustup.rs -sSf --verbose | sh -s -- -y
+#   - . "$HOME/.cargo/env"
+#   # Update pip and install necessary dependencies
+#   - pip install -U pip
+#   - pip install -r requirements_drone.txt
+#   # Check what pip wheels can be installed 
+#   - pip debug --verbose
+#   # Get versions
+#   - maturin --version
+#   - python3 -V
+#   - pip -V
+#   # See if cargo build works
+#   - cargo build
+#   # Build and install actag wheel
+#   - cargo update
+#   - maturin build --release
+#   - pip install target/wheels/*cp39*.whl
+#   # Run python tests
+#   - python3 tests/test_cases.py
+#   depends_on:
+#   - Test Tag Family Generation
 
 - name: Quick Test Python 3.10
   image: python:3.10
@@ -190,7 +190,7 @@ steps:
 
 # Upload the changes to PyPI, when commit is tagged (new release)
 - name: Publish to PyPI
-  image: python:3.9 
+  image: python:3.10
   when:
     event:
     - tag
@@ -203,6 +203,6 @@ steps:
   - pip install twine
   - twine upload target/wheels/* --username $username --password $password
   depends_on:
-  - Test Python 3.9
+  # - Test Python 3.9
   - Test Python 3.10
   - Test Python 3.11
