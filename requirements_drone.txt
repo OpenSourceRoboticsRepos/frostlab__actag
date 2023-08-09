@@ -1,5 +1,5 @@
 opencv-python-headless
 matplotlib
 numpy
-maturin
+maturin==1.0.1
 patchelf
