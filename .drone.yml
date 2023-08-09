@@ -71,6 +71,12 @@ steps:
   - pip install -r requirements_drone.txt
   # Check what pip wheels can be installed 
   - pip debug --verbose
+  # Get versions
+  - maturin --version
+  - python -V
+  - pip -V
+  # See if cargo build works
+  - cargo build
   # Build and install actag wheel
   - cargo update
   - maturin build --release
