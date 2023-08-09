@@ -10,7 +10,7 @@ build:
   os: ubuntu-20.04
   tools:
     rust: "1.64"
-    python: "3.9"
+    python: "3.10"
   apt_packages:
     - m4
   jobs:
