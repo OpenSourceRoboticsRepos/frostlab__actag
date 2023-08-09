@@ -60,6 +60,8 @@ steps:
   commands:
   # Update packages & install Python 3.9
   - yum update -y && yum install -y python39
+  # Install Pip
+  - pacman -S python-pip
   # Install Rust
   - curl --proto '=https' --tlsv1.2 https://sh.rustup.rs -sSf --verbose | sh -s -- -y
   - . "$HOME/.cargo/env"
