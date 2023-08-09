@@ -42,7 +42,7 @@ steps:
   - pip debug --verbose
   # Build and install actag wheel
   - cargo update
- - maturin build --release --compatibility manylinux_2_31 # Specify specific linux version so it builds properly
+  - maturin build --release --compatibility manylinux_2_31 # Specify specific linux version so it builds properly
   - pip install target/wheels/*cp39*.whl
   # Run python tests
   - python tests/test_cases.py
