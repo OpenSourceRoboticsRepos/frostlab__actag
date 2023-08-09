@@ -73,7 +73,7 @@ steps:
   - pip debug --verbose
   # Get versions
   - maturin --version
-  - python -V
+  - python3 -V
   - pip -V
   # See if cargo build works
   - cargo build
