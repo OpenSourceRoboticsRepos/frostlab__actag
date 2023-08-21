@@ -50,3 +50,5 @@ Thumbs.db
 *.mov
 *.wmv
 
+# Shared library files
+*.so

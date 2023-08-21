@@ -3,22 +3,32 @@
 # Function to finish the AcTag family generation
 function finish_generation() {
     ant
-    if [ -f "generated_families/${tagFamilyName}.java" ]; # Only run generation if a tag family file was generated
+    if [ -f "../python/actag/generated_families/${tagFamilyName}.java" ]; # Only run generation if a tag family file was generated
     then
-        mkdir actag_files_for_apriltag/;
-        mkdir actag_files_for_apriltag/$tagFamilyName/;
-        java -cp april.jar april.tag.TagToC april.tag.$tagFamilyName ./actag_files_for_apriltag/$tagFamilyName/
-        rm generated_families/${tagFamilyName}.java
-        mv generated_families/${tagFamilyName}Sonar.java generated_families/${tagFamilyName}.java
-        tagFamilyNameSonar="${tagFamilyName}Sonar"
-        sed -i "s/${tagFamilyNameSonar}/${tagFamilyName}/g" generated_families/${tagFamilyName}.java
-
-        # Generate images if flag is set
-        if $generateimages
+        # Check if the c and h files are generated, and generated them if not
+        # Also regenerate if remenants of the build process are present
+        if [[ ! -f "actag_files_for_apriltag/${tagFamilyName}/tag${tagFamilyName}.c" ]] || 
+           [[ ! -f "actag_files_for_apriltag/${tagFamilyName}/tag${tagFamilyName}.h" ]] ||
+           [[ -f "../python/actag/generated_families/${tagFamilyName}Sonar.java" ]];
         then
-            java -cp april.jar april.tag.GenerateTags april.tag.$tagFamilyName ./image_files/$tagFamilyName/
+            echo "Generating C files...";
+            mkdir actag_files_for_apriltag/;
+            mkdir actag_files_for_apriltag/$tagFamilyName/;
+            java -cp april.jar april.tag.TagToC april.tag.$tagFamilyName ./actag_files_for_apriltag/$tagFamilyName/;
+            rm ../python/actag/generated_families/${tagFamilyName}.java
+            tagFamilyNameSonar="${tagFamilyName}Sonar"
+            sed -i "s/${tagFamilyNameSonar}/${tagFamilyName}/g" ../python/actag/generated_families/${tagFamilyNameSonar}.java
+            mv ../python/actag/generated_families/${tagFamilyName}Sonar.java ../python/actag/generated_families/${tagFamilyName}.java
+        else
+            echo "C files already generated..."
         fi
 
+        # Check if they want to generate the images... if so, do it
+        if $generateimages
+        then
+            echo "Generating ${tagFamilyName} images..."
+            java -cp april.jar april.tag.GenerateTags april.tag.$tagFamilyName ./image_files/$tagFamilyName/
+        fi
         echo "Tag Family $tagFamilyName Finished!"
         exit
     else 
@@ -57,44 +67,28 @@ echo ""
 # Finish processing if interrupted prematurely
 trap "finish_generation" INT;
 
-# Check to see if family is already generated
-mkdir generated_families/;
-if [ -f "generated_families/${tagFamilyName}.java" ];
-then
-    ant
-    echo ""
-    echo "${tagFamilyName}.java already generated..."
-    echo "Delete the generated_families/${tagFamilyName}.java if you want to regenerate it"
-
-    # Check if the c and h files are generated, and generated them if not
-    if [[ -f "actag_files_for_apriltag/${tagFamilyName}/tag${tagFamilyName}.c" ]] && [[ -f "actag_files_for_apriltag/${tagFamilyName}/tag${tagFamilyName}.h" ]];
-    then
-        echo "C files already generated..."
-    else
-        echo "Generating C files..."
-        mkdir actag_files_for_apriltag/;
-        mkdir actag_files_for_apriltag/$tagFamilyName/;
-        java -cp april.jar april.tag.TagToC april.tag.$tagFamilyName ./actag_files_for_apriltag/$tagFamilyName/;
-    fi
-
-    # Check if they want to generate the images... if so, do it
-    if $generateimages
-    then
-        echo "Generating ${tagFamilyName} images..."
-        java -cp april.jar april.tag.GenerateTags april.tag.$tagFamilyName ./image_files/$tagFamilyName/
-    fi
-    echo "Tag Family $tagFamilyName Finished!"
-    exit
-fi
-
-# Generate the families
+# If the family isn't generated, or the C files aren't, or if 
+# there's a remenant of a previous build process, generate the .java files
+mkdir ../python/actag/generated_families/;
 mkdir build/;
-ant 
-java -cp april.jar april.tag.TagFamilyGenerator $databits $minimumhammingdistance
-if (( $? == 0 )); # Only finish generation if the TagFamilyGenerator didn't throw an error
+rm april.jar;
+ant
+if [[ ! -f "../python/actag/generated_families/${tagFamilyName}.java" ]] || 
+   [[ ! -f "actag_files_for_apriltag/${tagFamilyName}/tag${tagFamilyName}.c" ]] ||
+   [[ ! -f "actag_files_for_apriltag/${tagFamilyName}/tag${tagFamilyName}.h" ]] ||
+   [[ -f "../python/actag/generated_families/${tagFamilyName}Sonar.java" ]];
 then
-    finish_generation
+    echo "Generating ${tagFamilyName}.java..."
+    java -cp april.jar april.tag.TagFamilyGenerator $databits $minimumhammingdistance
+    if (( $? == 0 )); # Only finish generation if the TagFamilyGenerator didn't throw an error
+    then
+        finish_generation
+    else
+        echo ""
+        echo "AcTag family generation failed: See previous error"
+    fi
 else
-    echo ""
-    echo "AcTag family generation failed: See previous error"
+    echo "${tagFamilyName}.java already generated..."
+    echo "Delete the ../python/actag/generated_families/${tagFamilyName}.java file if you want to regenerate it"
+    finish_generation
 fi
