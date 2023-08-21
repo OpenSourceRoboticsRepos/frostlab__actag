@@ -27,9 +27,6 @@ steps:
 - name: Quick Test Python 3.10
   image: python:3.10
   when:
-    event:
-      exclude:
-      - tag
     branch:
       exclude:
       - develop
@@ -55,8 +52,6 @@ steps:
 - name: Test Python 3.10
   image: python:3.10
   when:
-    event:
-    - tag
     branch:
     - develop
     - master
@@ -85,9 +80,6 @@ steps:
 - name: Quick Test Python 3.11
   image: python:3.11
   when:
-    event:
-      exclude:
-      - tag
     branch:
       exclude:
       - develop
@@ -113,8 +105,6 @@ steps:
 - name: Test Python 3.11
   image: python:3.11
   when:
-    event:
-    - tag
     branch:
     - develop
     - master
@@ -139,6 +129,56 @@ steps:
   - Test Tag Family Generation
 
 ### Upload the changes to PyPI, when commit is tagged (new release)
+
+- name: Tagged Test Python 3.10
+  image: python:3.10
+  when:
+    event:
+    - tag
+  environment:
+    RUN_EXTENSIVE_TESTS: "True"
+  commands:
+  # Update packages
+  - apt-get update && apt-get install libgl1 -y
+  # Install Rust
+  - curl --proto '=https' --tlsv1.2 https://sh.rustup.rs -sSf --verbose | sh -s -- -y
+  - . "$HOME/.cargo/env"
+  # Update pip and install necessary dependencies
+  - pip install -U pip
+  - pip install -r requirements_drone.txt
+  # Build and install actag wheel
+  - cargo update
+  - maturin build --release
+  - pip install target/wheels/*cp310*.whl
+  # Run python tests
+  - python tests/test_cases.py
+  depends_on:
+  - Test Tag Family Generation
+
+- name: Tagged Test Python 3.11
+  image: python:3.11
+  when:
+    event:
+    - tag
+  environment:
+    RUN_EXTENSIVE_TESTS: "True"
+  commands:
+  # Update packages
+  - apt-get update && apt-get install libgl1 -y
+  # Install Rust
+  - curl --proto '=https' --tlsv1.2 https://sh.rustup.rs -sSf --verbose | sh -s -- -y
+  - . "$HOME/.cargo/env"
+  # Update pip and install necessary dependencies
+  - pip install -U pip
+  - pip install -r requirements_drone.txt
+  # Build and install actag wheel
+  - cargo update
+  - maturin build --release
+  - pip install target/wheels/*cp311*.whl
+  # Run python tests
+  - python tests/test_cases.py
+  depends_on:
+  - Test Tag Family Generation
 
 - name: Publish to PyPI
   image: python:3.10
