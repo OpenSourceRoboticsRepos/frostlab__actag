@@ -27,6 +27,9 @@ steps:
 - name: Quick Test Python 3.10
   image: python:3.10
   when:
+    event:
+      exclude:
+      - tag
     branch:
       exclude:
       - develop
@@ -52,6 +55,8 @@ steps:
 - name: Test Python 3.10
   image: python:3.10
   when:
+    event:
+    - tag
     branch:
     - develop
     - master
@@ -80,6 +85,9 @@ steps:
 - name: Quick Test Python 3.11
   image: python:3.11
   when:
+    event:
+      exclude:
+      - tag
     branch:
       exclude:
       - develop
@@ -105,6 +113,8 @@ steps:
 - name: Test Python 3.11
   image: python:3.11
   when:
+    event:
+    - tag
     branch:
     - develop
     - master
