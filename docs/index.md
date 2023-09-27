@@ -36,6 +36,19 @@ internal_documentation/coding_standard.md
 
 AcTag is a novel opti-acoustic fiducial marker that can be detected in both optical and acoustic images. When seen through an imaging sonar, AcTags provide the unique identification of four individual landmarks per tag, and provide relative range and azimuth values to each landmark. When seen with a camera, AcTags provide a valid 6-DOF pose estimate through the use of the [apriltag](https://github.com/AprilRobotics/apriltag) repository. In addition, AcTags are cheap, easy to manufacture, and can be easily detected with this open-source repository. Therefore, we believe that AcTag has significant potential to improve underwater robotic localization and mapping by enabling accurate tracking of objects in underwater environments.
 
+If you use AcTag in your research, please cite our paper with the following bibtex:
+
+```
+@inproceedings{Potokar22icra,
+  author = {Kalin Norman and Daniel Butterfield and Joshua Mangelson},
+  title = {Ac{T}ag: Opti-Acoustic Fiducial Markers for Underwater Localization and Mapping},
+  booktitle = {Proc. IEEE Intl. Conf. on Intelligent Robots and Systems, IROS},
+  address = {Detroit, MI, USA},
+  month = Oct,
+  year = {2023}
+}
+```
+
 <img src="../actag_families/image_files/example_images/AcTagFullLayout.png" alt="The physical and pixel layout of an AcTag.">
 
 Physically, AcTags consist of a 1 mm aluminum face plate, a 12 mm layer of acoustic foam, and a back plate of thick aluminum or ACM. The face plate is cut with the tag ID pattern, the acoustic foam scatters sounds waves, and the back plate provides weight and structural integrity. A physical AcTag is shown in (a). This design causes the pixel layout of the AcTag to appear within the views of an imaging sonar and a camera.
