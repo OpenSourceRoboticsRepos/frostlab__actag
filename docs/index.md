@@ -39,7 +39,7 @@ AcTag is a novel opti-acoustic fiducial marker that can be detected in both opti
 If you use AcTag in your research, please cite our paper with the following bibtex:
 
 ```
-@inproceedings{Potokar22icra,
+@inproceedings{norman2023actag,
   author = {Kalin Norman and Daniel Butterfield and Joshua Mangelson},
   title = {Ac{T}ag: Opti-Acoustic Fiducial Markers for Underwater Localization and Mapping},
   booktitle = {Proc. IEEE Intl. Conf. on Intelligent Robots and Systems, IROS},
