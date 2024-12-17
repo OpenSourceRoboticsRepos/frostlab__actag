@@ -110,7 +110,7 @@ def main():
 
     # Initialize the AcTag Detector
     detector = AcTag(min_range=0.1, max_range=1.5, horizontal_aperture=1.0472, tag_family="AcTag24h10", 
-                     tag_size=0.130628571428644, quads_use_same_random_vals=True)
+                     tag_size=0.130628571428644, quads_random_seed=9)
 
     # Define the path to the example image
     img_path = "exampleSonarImage.png"
