@@ -8,6 +8,19 @@
 
 AcTag is a novel opti-acoustic fiducial marker that can be detected in both optical and acoustic images. When seen through an imaging sonar, AcTags provide the unique identification of four individual landmarks per tag, and provide relative range and azimuth values to each landmark. When seen with a camera, AcTags provide a valid 6-DOF pose estimate through the use of the [apriltag](https://github.com/AprilRobotics/apriltag) repository. In addition, AcTags are cheap, easy to manufacture, and can be easily detected with this open-source repository. Therefore, we believe that AcTag has significant potential to improve underwater robotic localization and mapping by enabling accurate tracking of objects in underwater environments.
 
+If you use AcTag in your research, please cite our paper with the following bibtex:
+
+```
+@inproceedings{norman2023actag,
+  author = {Kalin Norman and Daniel Butterfield and Joshua Mangelson},
+  title = {Ac{T}ag: Opti-Acoustic Fiducial Markers for Underwater Localization and Mapping},
+  booktitle = {Proc. IEEE Intl. Conf. on Intelligent Robots and Systems, IROS},
+  address = {Detroit, MI, USA},
+  month = Oct,
+  year = {2023}
+}
+```
+
 ## Documentation
 
 Documentation on this repository can be found on [Read the Docs](https://actag.readthedocs.io/en/latest/). Please see the [Quickstart](https://actag.readthedocs.io/en/latest/guides/quickstart.html) guide for a quick overview into detecting AcTags.
