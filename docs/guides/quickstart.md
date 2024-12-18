@@ -30,19 +30,19 @@ Next, initalize the {class}`AcTag <actag.AcTag>` class:
 ```python
 detector = actag.AcTag(min_range=0.1, max_range=1.5, horizontal_aperture=1.0472, 
                        tag_family="AcTag24h10", tag_size=0.130628571428644, 
-                       quads_random_seed=123456)
+                       quads_random_seed=9)
 ```
 
 You will need to specify certain parameters of the sonar used to capture the image, including the minimum range, maximum range, and horizontal aperature. You will also need to specify information about the [AcTag family](actag_families.md), which represents the group of tags to which the pictured tag belongs. Finally, you will need to specify the size of the inner square of the physical AcTag in meters. See the {class}`AcTag <actag.AcTag>` class for more information on these parameters. 
 
 Because we have provided this image, we have already included the values for each of the required parameters. Our sonar was operating with a minimum range of ``0.1`` meters, and a maximum range of ``1.5`` meters. It used a horizontal aperature of 60 degrees, which corresponds to ``1.0472`` radians. The AcTag seen in the image is Tag #0 of the ``AcTag24h10`` family, and the size of the inner square of the tag is 3/7ths of a foot, or about ``0.1306`` meters. In this example, we also set ``quads_random_seed`` to a specified value so that we get the same random numbers, and same results, each time. However, this is not required, and by default, ``quads_random_seed`` is set to ``None`` for random results.
 
-Next, [download](https://bitbucket.org/frostlab/actag/src/master/example_scripts/exampleSonarImage.png) the sonar image onto your computer and put it in the same folder as your python code. Then, use the following code to load the sonar image and pass it as a parameter to the {meth}`run_detection <actag.AcTag.run_detection>` method:
+Next, [download](https://bitbucket.org/frostlab/actag/src/master/example_scripts/exampleSonarImage.png) the sonar image onto your computer and put it in the same folder as your python code. Then, use the following code to load the sonar image and pass it as a parameter to the {meth}`run_detection <actag.AcTag.run_detection>` method. Note that the image needs to be in grayscale format:
 
 ```python
 import cv2 # This library should have automatically downloaded when you ran "pip install actag"
 
-my_sonar_image = cv2.imread("exampleSonarImage.png")
+my_sonar_image = cv2.cvtColor(cv2.imread("exampleSonarImage.png", cv2.IMREAD_COLOR), cv2.COLOR_BGR2GRAY)
 detected_tags = detector.run_detection(my_sonar_image)
 ```
 
@@ -153,8 +153,9 @@ output_image = visualize_decoded_tags(my_sonar_image, detected_tags)
 cv2.imshow("Detected Tags", output_image)
 
 # Press Q on keyboard while the window is selected to exit
-if cv2.waitKey(10) & 0xFF == ord('q'):
-       break
+while True:
+    if cv2.waitKey(10) & 0xFF == ord('q'):
+        break
 ```
 
 Now, we can clearly see the corner locations, the order of the corners, and the tag ID of the detected tag:
@@ -222,8 +223,8 @@ def visualize_decoded_tags(my_sonar_image, detected_tags):
 # Run the detection algorithm
 detector = actag.AcTag(min_range=0.1, max_range=1.5, horizontal_aperture=1.0472, 
                        tag_family="AcTag24h10", tag_size=0.130628571428644, 
-                       quads_random_seed=123456)
-my_sonar_image = cv2.imread("exampleSonarImage.png")
+                       quads_random_seed=9)
+my_sonar_image = cv2.cvtColor(cv2.imread("exampleSonarImage.png", cv2.IMREAD_COLOR), cv2.COLOR_BGR2GRAY)
 detected_tags = detector.run_detection(my_sonar_image)
 
 # Parse and print results
@@ -234,8 +235,9 @@ output_image = visualize_decoded_tags(my_sonar_image, detected_tags)
 cv2.imshow("Detected Tags", output_image)
 
 # Press Q on keyboard while the window is selected to exit
-if cv2.waitKey(10) & 0xFF == ord('q'):
-       break
+while True:
+    if cv2.waitKey(10) & 0xFF == ord('q'):
+        break
 ```
 
 ## Next Steps
